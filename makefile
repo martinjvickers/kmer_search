@@ -2,7 +2,7 @@
 #CC = g++ -O3 -march=native -std=c++14 -DSEQAN_HAS_ZLIB -DNDEBUG -DSEQAN_DISABLE_VERSION_CHECK -DSEQAN_ENABLE_TESTING=0 -DSEQAN_ENABLE_DEBUG=0 -static -static-libgcc -static-libstdc++
 CC = g++ -O3 -std=c++14 -DSEQAN_HAS_ZLIB -DNDEBUG -DSEQAN_DISABLE_VERSION_CHECK -DSEQAN_ENABLE_TESTING=0 -DSEQAN_ENABLE_DEBUG=0 -static -static-libgcc -static-libstdc++
 LIB = -Wl,--whole-archive -lpthread -lgmp -lgmpxx -lz -lm -llzma -lbz2 -lrt -Wl,--no-whole-archive
-INC = -I./seqan/include
+INC = -I./seqan/include -I/usr/include/eigen3
 LD =  KMC/bin/libkmc_core.a 
 
 all : KMC/bin/libkmc_core.a kmer_search kmer_pa_matrix kmer_pa_matrix_new kmer_pa_matrix_search kmer_pa_matrix_gene_search kmer_pa_matrix_dump kmer_pa_matrix_gene_search_multi kmer_pa_matrix_pa_pheno_score
