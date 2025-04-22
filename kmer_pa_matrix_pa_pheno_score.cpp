@@ -373,6 +373,7 @@ void *process_chunk(void *arg)
         	fill(vec.begin(), vec.end(), 0.0); // Reset vec per k-mer
         	int num_bits_set = 0;
 
+		// this loop sums the phenotype scores for this kmer
         	for(auto i : pheno_to_accession_map)
 		{
 			CharString &accession = accessionNamesInPA[i];
@@ -392,12 +393,13 @@ void *process_chunk(void *arg)
 
         	}
 
-		vector<double> pvals;
-
-		for(int v = 0; v < vec.size(); v++)
+		//this is my mistake..... // 
+		//Check if any phenotype contains values > 0
+		if (any_of(vec.begin(), vec.end(), [](double v) { return v > 0.01; }))
 		{
-			//Check if vec contains values > 0
-			if (any_of(vec.begin(), vec.end(), [](double v) { return v > 0.01; }))
+			vector<double> pvals;
+
+			for(int v = 0; v < vec.size(); v++)
 			{
         			//create Eigen matrix
 				Eigen::MatrixXd X(pheno_to_accession_map.size(), 4); // 4 columns: intercept + 3 predictors
@@ -452,9 +454,8 @@ void *process_chunk(void *arg)
 					//std::cerr << "Error calculating model p-value: " << e.what() << std::endl;
 				}
 				pvals.push_back(f_pval);
-
-				local_results.push_back({k, vec, num_bits_set, pvals});
 			}
+			local_results.push_back({k, vec, num_bits_set, pvals});
 		}
 	}
 
