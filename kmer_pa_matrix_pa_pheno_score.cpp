@@ -21,6 +21,9 @@
 #include <string>
 #include <set>
 #include <seqan/seq_io.h>
+#include <Eigen/Dense>  // Main Eigen header
+#include <boost/math/distributions/students_t.hpp> // For p-value computation
+#include <boost/math/distributions/fisher_f.hpp>
 
 using namespace seqan2;
 using namespace std;
@@ -334,6 +337,7 @@ struct ThreadResult
 	kmer k_value;
 	vector<double> vec;
 	int num_bits_set;
+	vector<double> pvals;
 };
 
 struct ThreadData
@@ -341,6 +345,7 @@ struct ThreadData
 	vector<kmer> *matrix_buf;
 	vector<CharString> *accessionNamesInPA;
 	map<CharString, vector<double>> *phenotypes;
+	map<CharString, vector<double>> *population_scores;
 	vector<int> *pheno_to_accession_map;
 	int num_phenoms;
 	size_t start_idx, end_idx;
@@ -354,12 +359,14 @@ void *process_chunk(void *arg)
 	vector<kmer> &matrix_buf = *data->matrix_buf;
 	vector<CharString> &accessionNamesInPA = *data->accessionNamesInPA;
 	map<CharString, vector<double>> &phenotypes = *data->phenotypes;
+	map<CharString, vector<double>> &population_scores = *data->population_scores;
 	vector<int> &pheno_to_accession_map = *data->pheno_to_accession_map;
 	int num_phenoms = data->num_phenoms;
 
 	vector<double> vec(num_phenoms, 0.0);
 	vector<ThreadResult> local_results; // Store local results
 
+	// for each kmer in the buffer
     	for(size_t idx = data->start_idx; idx < data->end_idx; ++idx) 
 	{
         	auto &k = matrix_buf[idx];
@@ -382,14 +389,73 @@ void *process_chunk(void *arg)
                     			vec[p] += phenotype_vec[p];
                 		}
             		}
+
         	}
 
-		// here we can calculate the p values
+		vector<double> pvals;
+
+		for(int v = 0; v < vec.size(); v++)
+		{
+        		//create Eigen matrix
+			Eigen::MatrixXd X(pheno_to_accession_map.size(), 4); // 4 columns: intercept + 3 predictors
+			Eigen::VectorXd y(pheno_to_accession_map.size());
+			int counter = 0;
+			for (auto i : pheno_to_accession_map)
+			{
+				// here we can populate our Eigen matrix
+				X(counter, 0) = 1; //intercept term, whatever that is
+				CharString &accession_name = accessionNamesInPA[i];
+                        	auto &phenotype_vec = phenotypes[accession_name];
+				X(counter, 1) = population_scores[accession_name][0];
+				X(counter, 2) = population_scores[accession_name][1];
+				X(counter, 3) = vec[v];
+				y(counter) = phenotypes[accession_name][v]; // I presumably have to do this for each phenotype?a
+				counter++;
+			}
+
+			// Solve using QR decomposition (stable for least squares)
+			Eigen::VectorXd coefficients = X.householderQr().solve(y);
+
+			// Predicted values
+			Eigen::VectorXd y_pred = X * coefficients;
+
+			// Residual sum of squares
+			double ss_res = (y - y_pred).array().square().sum();
+
+			// Total sum of squares
+			double y_mean = y.mean();
+			double ss_total = (y.array() - y_mean).square().sum();
+
+			// Degrees of freedom
+			int n = X.rows(); // number of samples
+			int p = X.cols(); // number of predictors (incl. intercept)
+
+			// Mean squares
+			double ms_model = (ss_total - ss_res) / (p - 1);
+			double ms_error = ss_res / (n - p);
+
+			// F-statistic
+			double f_stat = ms_model / ms_error;
+
+			double f_pval = 1.0;
+
+			// F-distribution p-value
+			try {
+				boost::math::fisher_f_distribution<double> dist(p - 1, n - p);
+				f_pval = 1.0 - boost::math::cdf(dist, f_stat);
+				//std::cout << "F-statistic: " << f_stat << ", model p-value: " << f_pval << " " << vec[0]<< std::endl;
+			} 
+			catch (const std::exception &e) {
+				//std::cerr << "Error calculating model p-value: " << e.what() << std::endl;
+			}
+			pvals.push_back(f_pval);
+
+		}
 
 		//Check if vec contains values > 0
 		if (any_of(vec.begin(), vec.end(), [](double v) { return v > 0.01; })) 
 		{
-			local_results.push_back({k, vec, num_bits_set});
+			local_results.push_back({k, vec, num_bits_set, pvals});
 		}
 	}
 
@@ -403,7 +469,8 @@ void *process_chunk(void *arg)
 
 int process_phenotype_scores(vector<kmer> &matrix_buf, vector<CharString> &accessionNamesInPA,
 		             map<CharString, vector<double>> &phenotypes, int num_phenoms,
-			     vector<int> &pheno_to_accession_map, int threads, vector<ThreadResult> &results)
+			     vector<int> &pheno_to_accession_map, int threads, vector<ThreadResult> &results,
+			     map<CharString, vector<double>> &population_structure)
 {
 	const int NUM_THREADS = options.threads;
 	pthread_t mythreads[NUM_THREADS];
@@ -416,7 +483,7 @@ int process_phenotype_scores(vector<kmer> &matrix_buf, vector<CharString> &acces
 	for (int t = 0; t < NUM_THREADS; ++t)
 	{
         	thread_data[t] = {
-			&matrix_buf, &accessionNamesInPA, &phenotypes, &pheno_to_accession_map,
+			&matrix_buf, &accessionNamesInPA, &phenotypes, &population_structure, &pheno_to_accession_map,
             		num_phenoms, t * chunk_size, (t == NUM_THREADS - 1) ? matrix_buf.size() : (t + 1) * chunk_size,
 	    		&results, &mutex
         	};
@@ -450,7 +517,12 @@ int printResult(vector<ThreadResult> &results, vector<int> &pheno_to_accession_m
 		}
 
 		// print the number of bits that were set
-		cout << r.num_bits_set<< "\t";
+		cout << r.num_bits_set << "\t";
+
+		for(auto v : r.pvals)
+                {
+                        cout << v << "\t";
+                }
 
 		// experimental:
 		// print out the PA bits of ONLY the accession in the
@@ -490,7 +562,8 @@ int printResult(vector<ThreadResult> &results, vector<int> &pheno_to_accession_m
 }
 
 int work(vector<ifstream> &fileStreams, vector<CharString> &matrixFilenames, map<CharString, vector<double>> &phenotypes, 
-	 vector<CharString> &accession_names, vector<CharString> &phenotypeNames, vector<int> &pheno_to_accession_map)
+	 vector<CharString> &accession_names, vector<CharString> &phenotypeNames, vector<int> &pheno_to_accession_map,
+	 map<CharString, vector<double>> &population_structure) 
 {
 	int counter = 0;
 	int num_mb = options.blocks; 
@@ -511,10 +584,9 @@ int work(vector<ifstream> &fileStreams, vector<CharString> &matrixFilenames, map
 		duration = duration_cast<seconds>(stop - start);
 		cerr << "Read " << num_mb << " block(s) of 1MB in " << duration.count() << "s" << endl;
 
-
 		// now we actually process something
 		start = high_resolution_clock::now();
-		process_phenotype_scores(matrix_buf, accession_names, phenotypes, phenotypeNames.size(), pheno_to_accession_map, 4, results);
+		process_phenotype_scores(matrix_buf, accession_names, phenotypes, phenotypeNames.size(), pheno_to_accession_map, 4, results, population_structure);
 		stop = high_resolution_clock::now();
 		duration = duration_cast<seconds>(stop - start);
 		cerr << "Time to process that block " << duration.count() << "s " << results.size() << endl;
@@ -533,14 +605,14 @@ int work(vector<ifstream> &fileStreams, vector<CharString> &matrixFilenames, map
 // this function creates and opens the file streams, initiates the work and then closes them.
 int process(vector<CharString> &matrixFilenames, vector<CharString> &accession_names,
 	    map<CharString, vector<double>> &phenotypes, vector<CharString> &phenotypeNames,
-	    vector<int> &pheno_to_accession_map)
+	    vector<int> &pheno_to_accession_map, map<CharString, vector<double>> &population_structure)
 {
 	// open files
 	vector<ifstream> fileStreams;
 	fileStreams.resize(matrixFilenames.size());
 	openAllFiles(fileStreams, matrixFilenames.size(), matrixFilenames);
 
-	work(fileStreams, matrixFilenames, phenotypes, accession_names, phenotypeNames, pheno_to_accession_map);
+	work(fileStreams, matrixFilenames, phenotypes, accession_names, phenotypeNames, pheno_to_accession_map, population_structure);
 
 	cerr << "Finished" << endl;
 
@@ -608,8 +680,20 @@ int readPopulationStructure(CharString popFilename,
                         count++;
                 }
                 file.close();
-
         }
+
+	/*
+	for(auto i : v)
+	{
+		cout << i.first << "\t";
+		for(auto j : i.second)
+		{
+			cout << j << "\t";
+		}
+		cout << endl;
+	}
+	*/
+
         return 0;
 }
 
@@ -646,7 +730,7 @@ int main(int argc, char const ** argv)
 	// get list of matrix files
 	vector<CharString> matrixFilenames = createFileList(options.outputFilename);
 
-	process(matrixFilenames, accession_names, phenotypes, phenotypeNames, pheno_to_accession_map);
+	process(matrixFilenames, accession_names, phenotypes, phenotypeNames, pheno_to_accession_map, population_structure);
 
 	return 0;
 }
