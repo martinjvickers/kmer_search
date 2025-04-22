@@ -34,6 +34,7 @@ struct ModifyStringOptions
 	CharString outputFilename;
 	bool createPAfile;
 	CharString geneFilename;
+	CharString popFilename;
 	int threads = 1;
 	int blocks = 1;
 };
@@ -77,6 +78,11 @@ seqan2::ArgumentParser::ParseResult parseCommandLine(ModifyStringOptions & optio
 				   ArgParseArgument::STRING, "TEXT", true));
   setRequired(parser, "input-matrix-file");
 
+  addOption(parser, ArgParseOption("pop", "population-structure-file",
+                                     "This is the population structure file",
+                                        ArgParseArgument::STRING, "TEXT", true));
+  setRequired(parser, "population-structure-file");
+
   addOption(parser, ArgParseOption("t", "threads",
 			           "Number of threads to use. Ideally the same as the number of cpu-cores you have available to you.",
 				   ArgParseArgument::INTEGER, "INT"));
@@ -87,7 +93,7 @@ seqan2::ArgumentParser::ParseResult parseCommandLine(ModifyStringOptions & optio
 
   setShortDescription(parser, "kmer_pa_matrix");
   setVersion(parser, "0.0.1");
-  setDate(parser, "Feb 2025");
+  setDate(parser, "April 2025");
   addUsageLine(parser, "-k kmerdb -i pa_matrix.bin \
                         [\\fIOPTIONS\\fP] ");
   addDescription(parser, "");
@@ -103,6 +109,7 @@ seqan2::ArgumentParser::ParseResult parseCommandLine(ModifyStringOptions & optio
   getOptionValue(options.kmer_size, parser, "kmer-size");
   getOptionValue(options.threads, parser, "threads");
   getOptionValue(options.blocks, parser, "blocks");
+  getOptionValue(options.popFilename, parser, "population-structure-file");
 
   return ArgumentParser::PARSE_OK;
 }
@@ -376,6 +383,9 @@ void *process_chunk(void *arg)
                 		}
             		}
         	}
+
+		// here we can calculate the p values
+
 		//Check if vec contains values > 0
 		if (any_of(vec.begin(), vec.end(), [](double v) { return v > 0.01; })) 
 		{
@@ -555,10 +565,59 @@ vector<int> createPheno2AM(vector<CharString> accession_names, map<CharString, v
 	return pheno_to_accession_map;
 }
 
+/*
+This function takes the population structure file and puts it into memory. 
+*/
+int readPopulationStructure(CharString popFilename,
+                      	    map<CharString, vector<double>> &v,
+                            vector<CharString> phenotypeNames)
+{
+        string line;
+        ifstream file(toCString(popFilename));
+        if (file.is_open())
+        {
+                int count = 0;
+                while (getline(file, line))
+                {
+                        //cout << line << endl;
+                        std::vector<std::string> tokens;
+                        std::istringstream iss(line);
+                        std::string token;
+                        while(std::getline(iss, token, '\t'))
+                        {
+                                tokens.push_back(token);
+                        }
+
+                        // list of phenotype names
+                        if(count == 0)
+                        {
+                                for(int i = 1; i < tokens.size(); i++)
+                                {
+                                        phenotypeNames.push_back(tokens[i]);
+                                }
+                        }
+                        else // the phenotype scores for each accession
+                        {
+                                vector<double> scores;
+                                for(int i = 1; i < tokens.size(); i++)
+                                {
+                                        scores.push_back(stod(tokens[i]));
+                                }
+                                v.insert({tokens[0], scores});
+                        }
+                        count++;
+                }
+                file.close();
+
+        }
+        return 0;
+}
+
 /* A basic template to get up and running quickly
    		./kmer_pa_matrix_pa_pheno_score -k unified_list.txt \
  		        			-s 31 -p watkins_wheatblast_phenotypes.txt \
- 		        			-i matrix_list.txt
+ 		        			-i matrix_list.txt \
+						-p population matrix
 */
 int main(int argc, char const ** argv)
 {
@@ -575,11 +634,14 @@ int main(int argc, char const ** argv)
 	// get phenotypes
 	map<CharString, vector<double>> phenotypes;
 	vector<CharString> phenotypeNames;
-	readPhenotypeList(options.phenotypeFilename, phenotypes, ref(phenotypeNames));
-
+	readPhenotypeList(options.phenotypeFilename, phenotypes, phenotypeNames);
 
 	// what we need is a vector of mappings from the phenotype name to the location in kmer_dbs
 	vector<int> pheno_to_accession_map = createPheno2AM(accession_names, phenotypes);
+
+	// get population structure
+	map<CharString, vector<double>> population_structure;
+	readPopulationStructure(options.popFilename, population_structure, phenotypeNames);
 
 	// get list of matrix files
 	vector<CharString> matrixFilenames = createFileList(options.outputFilename);
