@@ -396,66 +396,65 @@ void *process_chunk(void *arg)
 
 		for(int v = 0; v < vec.size(); v++)
 		{
-        		//create Eigen matrix
-			Eigen::MatrixXd X(pheno_to_accession_map.size(), 4); // 4 columns: intercept + 3 predictors
-			Eigen::VectorXd y(pheno_to_accession_map.size());
-			int counter = 0;
-			for (auto i : pheno_to_accession_map)
+			//Check if vec contains values > 0
+			if (any_of(vec.begin(), vec.end(), [](double v) { return v > 0.01; }))
 			{
-				// here we can populate our Eigen matrix
-				X(counter, 0) = 1; //intercept term, whatever that is
-				CharString &accession_name = accessionNamesInPA[i];
-                        	auto &phenotype_vec = phenotypes[accession_name];
-				X(counter, 1) = population_scores[accession_name][0];
-				X(counter, 2) = population_scores[accession_name][1];
-				X(counter, 3) = vec[v];
-				y(counter) = phenotypes[accession_name][v]; // I presumably have to do this for each phenotype?a
-				counter++;
+        			//create Eigen matrix
+				Eigen::MatrixXd X(pheno_to_accession_map.size(), 4); // 4 columns: intercept + 3 predictors
+				Eigen::VectorXd y(pheno_to_accession_map.size());
+				int counter = 0;
+				for (auto i : pheno_to_accession_map)
+				{
+					// here we can populate our Eigen matrix
+					X(counter, 0) = 1; //intercept term, whatever that is
+					CharString &accession_name = accessionNamesInPA[i];
+                        		auto &phenotype_vec = phenotypes[accession_name];
+					X(counter, 1) = population_scores[accession_name][0];
+					X(counter, 2) = population_scores[accession_name][1];
+					X(counter, 3) = vec[v];
+					y(counter) = phenotypes[accession_name][v]; // I presumably have to do this for each phenotype?a
+					counter++;
+				}
+
+				// Solve using QR decomposition (stable for least squares)
+				Eigen::VectorXd coefficients = X.householderQr().solve(y);
+	
+				// Predicted values
+				Eigen::VectorXd y_pred = X * coefficients;
+	
+				// Residual sum of squares
+				double ss_res = (y - y_pred).array().square().sum();
+	
+				// Total sum of squares
+				double y_mean = y.mean();
+				double ss_total = (y.array() - y_mean).square().sum();
+	
+				// Degrees of freedom
+				int n = X.rows(); // number of samples
+				int p = X.cols(); // number of predictors (incl. intercept)
+	
+				// Mean squares
+				double ms_model = (ss_total - ss_res) / (p - 1);
+				double ms_error = ss_res / (n - p);
+	
+				// F-statistic
+				double f_stat = ms_model / ms_error;
+
+				double f_pval = 1.0;
+
+				// F-distribution p-value
+				try {
+					boost::math::fisher_f_distribution<double> dist(p - 1, n - p);
+					f_pval = 1.0 - boost::math::cdf(dist, f_stat);
+					//std::cout << "F-statistic: " << f_stat << ", model p-value: " << f_pval << " " << vec[0]<< std::endl;
+				} 
+				catch (const std::exception &e) {
+					//std::cerr << "Error calculating model p-value: " << e.what() << std::endl;
+				}
+				pvals.push_back(f_pval);
+
+				local_results.push_back({k, vec, num_bits_set, pvals});
 			}
-
-			// Solve using QR decomposition (stable for least squares)
-			Eigen::VectorXd coefficients = X.householderQr().solve(y);
-
-			// Predicted values
-			Eigen::VectorXd y_pred = X * coefficients;
-
-			// Residual sum of squares
-			double ss_res = (y - y_pred).array().square().sum();
-
-			// Total sum of squares
-			double y_mean = y.mean();
-			double ss_total = (y.array() - y_mean).square().sum();
-
-			// Degrees of freedom
-			int n = X.rows(); // number of samples
-			int p = X.cols(); // number of predictors (incl. intercept)
-
-			// Mean squares
-			double ms_model = (ss_total - ss_res) / (p - 1);
-			double ms_error = ss_res / (n - p);
-
-			// F-statistic
-			double f_stat = ms_model / ms_error;
-
-			double f_pval = 1.0;
-
-			// F-distribution p-value
-			try {
-				boost::math::fisher_f_distribution<double> dist(p - 1, n - p);
-				f_pval = 1.0 - boost::math::cdf(dist, f_stat);
-				//std::cout << "F-statistic: " << f_stat << ", model p-value: " << f_pval << " " << vec[0]<< std::endl;
-			} 
-			catch (const std::exception &e) {
-				//std::cerr << "Error calculating model p-value: " << e.what() << std::endl;
-			}
-			pvals.push_back(f_pval);
-
-		}
-
-		//Check if vec contains values > 0
-		if (any_of(vec.begin(), vec.end(), [](double v) { return v > 0.01; })) 
-		{
-			local_results.push_back({k, vec, num_bits_set, pvals});
 		}
 	}
 
