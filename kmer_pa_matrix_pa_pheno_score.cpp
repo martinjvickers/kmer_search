@@ -363,7 +363,7 @@ void *process_chunk(void *arg)
 	vector<int> &pheno_to_accession_map = *data->pheno_to_accession_map;
 	int num_phenoms = data->num_phenoms;
 
-	vector<double> vec(num_phenoms, 0.0);
+	vector<double> vec(num_phenoms, 0.0); //stores the phenotype score for a given kmer
 	vector<ThreadResult> local_results; // Store local results
 
 	// for each kmer in the buffer
@@ -373,7 +373,10 @@ void *process_chunk(void *arg)
         	fill(vec.begin(), vec.end(), 0.0); // Reset vec per k-mer
         	int num_bits_set = 0;
 
+		vector<double> bitsset; // this is just t
+
 		// this loop sums the phenotype scores for this kmer
+		// and stores it in 
         	for(auto i : pheno_to_accession_map)
 		{
 			CharString &accession = accessionNamesInPA[i];
@@ -391,9 +394,10 @@ void *process_chunk(void *arg)
                 		}
             		}
 
+			bitsset.push_back(k.bits[byte_to_edit]);
+
         	}
 
-		//this is my mistake..... // 
 		//Check if any phenotype contains values > 0
 		if (any_of(vec.begin(), vec.end(), [](double v) { return v > 0.01; }))
 		{
@@ -411,10 +415,10 @@ void *process_chunk(void *arg)
 					X(counter, 0) = 1; //intercept term, whatever that is
 					CharString &accession_name = accessionNamesInPA[i];
                         		auto &phenotype_vec = phenotypes[accession_name];
-					X(counter, 1) = population_scores[accession_name][0];
-					X(counter, 2) = population_scores[accession_name][1];
-					X(counter, 3) = vec[v];
-					y(counter) = phenotypes[accession_name][v]; // I presumably have to do this for each phenotype?a
+					X(counter, 1) = population_scores[accession_name][0]; // first component
+					X(counter, 2) = population_scores[accession_name][1]; // second component
+					X(counter, 3) = bitsset[counter]; // the set bit
+					y(counter) = phenotypes[accession_name][v]; // the phenotype scores
 					counter++;
 				}
 
