@@ -424,40 +424,42 @@ void *process_chunk(void *arg)
 
 				// Solve using QR decomposition (stable for least squares)
 				Eigen::VectorXd coefficients = X.householderQr().solve(y);
-	
-				// Predicted values
-				Eigen::VectorXd y_pred = X * coefficients;
-	
-				// Residual sum of squares
-				double ss_res = (y - y_pred).array().square().sum();
-	
-				// Total sum of squares
-				double y_mean = y.mean();
-				double ss_total = (y.array() - y_mean).square().sum();
-	
-				// Degrees of freedom
-				int n = X.rows(); // number of samples
-				int p = X.cols(); // number of predictors (incl. intercept)
-	
-				// Mean squares
-				double ms_model = (ss_total - ss_res) / (p - 1);
-				double ms_error = ss_res / (n - p);
-	
-				// F-statistic
-				double f_stat = ms_model / ms_error;
 
-				double f_pval = 1.0;
+				int n = X.rows();   // Number of samples
+				int p = X.cols();   // Number of predictors (intercept + PCs + k-mer)
 
-				// F-distribution p-value
-				try {
-					boost::math::fisher_f_distribution<double> dist(p - 1, n - p);
-					f_pval = 1.0 - boost::math::cdf(dist, f_stat);
-					//std::cout << "F-statistic: " << f_stat << ", model p-value: " << f_pval << " " << vec[0]<< std::endl;
-				} 
-				catch (const std::exception &e) {
-					//std::cerr << "Error calculating model p-value: " << e.what() << std::endl;
-				}
-				pvals.push_back(f_pval);
+
+				// Compute residuals and residual sum of squares (RSS)
+				Eigen::VectorXd residuals = y - X * coefficients;
+				double RSS = residuals.squaredNorm();
+
+				// Degrees of freedom for residuals
+				double df_residual = n - p;
+
+				// Compute variance-covariance matrix of coefficients
+				Eigen::MatrixXd XtX = X.transpose() * X;
+				Eigen::MatrixXd cov_matrix = (RSS / df_residual) * XtX.inverse();
+
+				// Extract the standard error of the k-mer coefficient (last one)
+				double kmer_se = std::sqrt(cov_matrix(p-1, p-1));  // p-1 because indexing starts at 0
+				double kmer_effect = coefficients(p-1);  // Estimated effect size of the k-mer
+
+				// Compute t-statistic
+				double t_stat = kmer_effect / kmer_se;
+
+				// Compute two-tailed p-value using Student's t-distribution
+				boost::math::students_t_distribution<double> t_dist(df_residual);
+				double p_value = 2.0 * (1.0 - boost::math::cdf(t_dist, std::abs(t_stat)));
+
+				// Output results
+				/*
+				std::cout << "K-mer effect size: " << kmer_effect << std::endl;
+				std::cout << "Standard error: " << kmer_se << std::endl;
+				std::cout << "t-statistic: " << t_stat << std::endl;
+				std::cout << "p-value: " << p_value << std::endl;
+				*/
+				
+				pvals.push_back(p_value);
 			}
 			local_results.push_back({k, vec, num_bits_set, pvals});
 		}
