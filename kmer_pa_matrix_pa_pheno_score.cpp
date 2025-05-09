@@ -480,7 +480,7 @@ void *process_chunk(void *arg)
 
 				// Compute residuals and residual sum of squares (RSS)
 				Eigen::VectorXd residuals = y - X * coefficients;
-				double RSS = residuals.squaredNorm();
+				long double RSS = residuals.squaredNorm();
 
 				if(debug == 1)
                                 {
@@ -490,7 +490,7 @@ void *process_chunk(void *arg)
 				}
 
 				// Degrees of freedom for residuals
-				double df_residual = n - p;
+				long double df_residual = n - p;
 
 				// Compute variance-covariance matrix of coefficients
 				Eigen::MatrixXd XtX = X.transpose() * X;
@@ -506,15 +506,15 @@ void *process_chunk(void *arg)
 				}
 
 				// Extract the standard error of the k-mer coefficient (last one)
-				double kmer_se = std::sqrt(cov_matrix(p-1, p-1));  // p-1 because indexing starts at 0
-				double kmer_effect = coefficients(p-1);  // Estimated effect size of the k-mer
+				long double kmer_se = std::sqrt(cov_matrix(p-1, p-1));  // p-1 because indexing starts at 0
+				long double kmer_effect = coefficients(p-1);  // Estimated effect size of the k-mer
 
 				// Compute t-statistic
-				double t_stat = kmer_effect / kmer_se;
+				long double t_stat = kmer_effect / kmer_se;
 
 				// Compute two-tailed p-value using Student's t-distribution
-				boost::math::students_t_distribution<double> t_dist(df_residual);
-				double p_value = 2.0 * (1.0 - boost::math::cdf(t_dist, std::abs(t_stat)));
+				boost::math::students_t_distribution<long double> t_dist(df_residual);
+				long double p_value = 2.0 * (1.0 - boost::math::cdf(t_dist, std::abs(t_stat)));
 
 				// Output results
 				if(debug == 1)
