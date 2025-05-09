@@ -376,7 +376,7 @@ void *process_chunk(void *arg)
 		vector<double> bitsset; // this is just t
 
 		// this loop sums the phenotype scores for this kmer
-		// and stores it in 
+		// and stores it in bitsset
         	for(auto i : pheno_to_accession_map)
 		{
 			CharString &accession = accessionNamesInPA[i];
@@ -403,6 +403,7 @@ void *process_chunk(void *arg)
 		{
 			vector<double> pvals;
 
+			// for each phenotype
 			for(int v = 0; v < vec.size(); v++)
 			{
         			//create Eigen matrix
@@ -414,13 +415,54 @@ void *process_chunk(void *arg)
 					// here we can populate our Eigen matrix
 					X(counter, 0) = 1; //intercept term, whatever that is
 					CharString &accession_name = accessionNamesInPA[i];
-                        		auto &phenotype_vec = phenotypes[accession_name];
+                        		auto &phenotype_vec = phenotypes[accession_name]; // phenotype_vec is the location in the k.bits?
 					X(counter, 1) = population_scores[accession_name][0]; // first component
 					X(counter, 2) = population_scores[accession_name][1]; // second component
-					X(counter, 3) = bitsset[counter]; // the set bit
+
+					//X(counter, 3) = bitsset[counter]; // the set bit
+					//X(counter, 3) = phenotype_vec[counter];
+					// i contains the location in the full bit matrix
+		                        int byte_to_edit = i / 64;
+		                        int bit_to_edit = i % 64;									
+					if(k.bits[byte_to_edit] & (1ULL << bit_to_edit))
+					{
+						 X(counter, 3) = 1;
+					}
+					else
+					{
+						 X(counter, 3) = 0;
+					}
+					
 					y(counter) = phenotypes[accession_name][v]; // the phenotype scores
 					counter++;
 				}
+
+				bool debug = 0;
+
+				if(debug == 1)
+				{	
+					string kmer;
+					decode(k.k, kmer, 31);
+					cout << kmer << endl;
+
+                			// experimental:
+		        	        // print out the PA bits of ONLY the accession in the
+                			// phenotype file
+		        	        for(auto i : pheno_to_accession_map)
+                			{
+		               	        	int byte_to_edit = i / 64;
+		                        	int bit_to_edit = i % 64;
+                		        	std::bitset<64> x(k.bits[byte_to_edit]);
+		                        	cout << x[bit_to_edit];
+                			}
+		                	cout << endl;
+
+					cout << "X;" << endl;
+	                                cout << X << endl;
+	                                cout << "Y;" << endl;
+	                                cout << y << endl;
+				}
+
 
 				// Solve using QR decomposition (stable for least squares)
 				Eigen::VectorXd coefficients = X.householderQr().solve(y);
@@ -429,32 +471,39 @@ void *process_chunk(void *arg)
 				int p = X.cols();   // Number of predictors (intercept + PCs + k-mer)
 
 
-				cout << "Coefficients:" << endl;
-				cout << coefficients << endl;
-				cout << "n = " << n << "\t" << "p = " << p << endl;
+				if(debug == 1)
+				{
+					cout << "Coefficients:" << endl;
+					cout << coefficients << endl;
+					cout << "n = " << n << "\t" << "p = " << p << endl;
+				}
 
 				// Compute residuals and residual sum of squares (RSS)
 				Eigen::VectorXd residuals = y - X * coefficients;
 				double RSS = residuals.squaredNorm();
 
-
-				cout << "Residuals:" << endl;
-				cout << residuals << endl;
+				if(debug == 1)
+                                {
+										
+					cout << "Residuals:" << endl;
+					cout << residuals << endl;
+				}
 
 				// Degrees of freedom for residuals
 				double df_residual = n - p;
-
-				cout << "RSS = " << RSS << "\t" << "DOF = " << df_residual << endl;
 
 				// Compute variance-covariance matrix of coefficients
 				Eigen::MatrixXd XtX = X.transpose() * X;
 				Eigen::MatrixXd cov_matrix = (RSS / df_residual) * XtX.inverse();
 
-
-				cout << "Compute variance-covariance matrix of coefficients " << endl << "XtX;" << endl;
-				cout << XtX << endl;
-				cout << "cov_matrix:" << endl;
-				cout << cov_matrix << endl;
+				if(debug == 1)
+				{
+					cout << "RSS = " << RSS << "\t" << "DOF = " << df_residual << endl;
+					cout << "Compute variance-covariance matrix of coefficients " << endl << "XtX;" << endl;
+					cout << XtX << endl;
+					cout << "cov_matrix:" << endl;
+					cout << cov_matrix << endl;
+				}
 
 				// Extract the standard error of the k-mer coefficient (last one)
 				double kmer_se = std::sqrt(cov_matrix(p-1, p-1));  // p-1 because indexing starts at 0
@@ -468,11 +517,13 @@ void *process_chunk(void *arg)
 				double p_value = 2.0 * (1.0 - boost::math::cdf(t_dist, std::abs(t_stat)));
 
 				// Output results
-				
-				std::cout << "K-mer effect size: " << kmer_effect << std::endl;
-				std::cout << "Standard error: " << kmer_se << std::endl;
-				std::cout << "t-statistic: " << t_stat << std::endl;
-				std::cout << "p-value: " << p_value << std::endl;
+				if(debug == 1)
+				{
+					std::cout << "K-mer effect size: " << kmer_effect << std::endl;
+					std::cout << "Standard error: " << kmer_se << std::endl;
+					std::cout << "t-statistic: " << t_stat << std::endl;
+					std::cout << "p-value: " << p_value << std::endl;
+				}
 				
 				
 				pvals.push_back(p_value);
