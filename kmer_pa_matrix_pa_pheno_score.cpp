@@ -429,16 +429,32 @@ void *process_chunk(void *arg)
 				int p = X.cols();   // Number of predictors (intercept + PCs + k-mer)
 
 
+				cout << "Coefficients:" << endl;
+				cout << coefficients << endl;
+				cout << "n = " << n << "\t" << "p = " << p << endl;
+
 				// Compute residuals and residual sum of squares (RSS)
 				Eigen::VectorXd residuals = y - X * coefficients;
 				double RSS = residuals.squaredNorm();
 
+
+				cout << "Residuals:" << endl;
+				cout << residuals << endl;
+
 				// Degrees of freedom for residuals
 				double df_residual = n - p;
+
+				cout << "RSS = " << RSS << "\t" << "DOF = " << df_residual << endl;
 
 				// Compute variance-covariance matrix of coefficients
 				Eigen::MatrixXd XtX = X.transpose() * X;
 				Eigen::MatrixXd cov_matrix = (RSS / df_residual) * XtX.inverse();
+
+
+				cout << "Compute variance-covariance matrix of coefficients " << endl << "XtX;" << endl;
+				cout << XtX << endl;
+				cout << "cov_matrix:" << endl;
+				cout << cov_matrix << endl;
 
 				// Extract the standard error of the k-mer coefficient (last one)
 				double kmer_se = std::sqrt(cov_matrix(p-1, p-1));  // p-1 because indexing starts at 0
@@ -452,12 +468,12 @@ void *process_chunk(void *arg)
 				double p_value = 2.0 * (1.0 - boost::math::cdf(t_dist, std::abs(t_stat)));
 
 				// Output results
-				/*
+				
 				std::cout << "K-mer effect size: " << kmer_effect << std::endl;
 				std::cout << "Standard error: " << kmer_se << std::endl;
 				std::cout << "t-statistic: " << t_stat << std::endl;
 				std::cout << "p-value: " << p_value << std::endl;
-				*/
+				
 				
 				pvals.push_back(p_value);
 			}
