@@ -518,7 +518,8 @@ void *process_chunk(void *arg)
 
 				// Compute two-tailed p-value using Student's t-distribution
 				boost::math::students_t_distribution<long double> t_dist(df_residual);
-				long double p_value = (long double)2.0 * ((long double)1.0 - boost::math::cdf(t_dist, std::abs(t_stat)));
+				//long double p_value = (long double)2.0 * ((long double)1.0 - boost::math::cdf(t_dist, std::abs(t_stat)));
+				long double p_value = 2.0 * boost::math::cdf(boost::math::complement(t_dist, std::abs(t_stat)));
 
 				/*
 				// Output results
