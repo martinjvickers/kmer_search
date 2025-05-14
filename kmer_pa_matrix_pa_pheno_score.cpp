@@ -597,11 +597,12 @@ int printResult(vector<ThreadResult> &results, vector<int> &pheno_to_accession_m
 
 		// print the number of bits that were set
 		cout << r.num_bits_set << "\t";
-
+		cout << std::scientific << setprecision(6);
 		for(auto v : r.pvals)
                 {
-                        cout << std::scientific << setprecision(6) << v << "\t";
+                        cout << v << "\t";
                 }
+		cout << std::defaultfloat;
 
 		// experimental:
 		// print out the PA bits of ONLY the accession in the
