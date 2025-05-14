@@ -337,7 +337,7 @@ struct ThreadResult
 	kmer k_value;
 	vector<double> vec;
 	int num_bits_set;
-	vector<double> pvals;
+	vector<long double> pvals;
 };
 
 struct ThreadData
@@ -401,7 +401,7 @@ void *process_chunk(void *arg)
 		//Check if any phenotype contains values > 0
 		if (any_of(vec.begin(), vec.end(), [](double v) { return v > 0.01; }))
 		{
-			vector<double> pvals;
+			vector<long double> pvals;
 
 			// for each phenotype
 			for(int v = 0; v < vec.size(); v++)
@@ -518,7 +518,7 @@ void *process_chunk(void *arg)
 
 				// Compute two-tailed p-value using Student's t-distribution
 				boost::math::students_t_distribution<long double> t_dist(df_residual);
-				long double p_value = 2.0 * (1.0 - boost::math::cdf(t_dist, std::abs(t_stat)));
+				long double p_value = (long double)2.0 * ((long double)1.0 - boost::math::cdf(t_dist, std::abs(t_stat)));
 
 				/*
 				// Output results
