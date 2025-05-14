@@ -600,7 +600,7 @@ int printResult(vector<ThreadResult> &results, vector<int> &pheno_to_accession_m
 
 		for(auto v : r.pvals)
                 {
-                        cout << setprecision(600) << v << "\t";
+                        cout << std::scientific << setprecision(6) << v << "\t";
                 }
 
 		// experimental:
