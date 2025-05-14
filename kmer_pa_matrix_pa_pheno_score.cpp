@@ -399,7 +399,7 @@ void *process_chunk(void *arg)
         	}
 
 		//Check if any phenotype contains values > 0
-		if (any_of(vec.begin(), vec.end(), [](double v) { return v > 0.01; }))
+		if (any_of(vec.begin(), vec.end(), [](double v) { return v > 5; }))
 		{
 			vector<long double> pvals;
 
