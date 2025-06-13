@@ -215,6 +215,108 @@ int getListOfKmers(CharString masterDatabase, vector<uint64> &v)
 	return 0;
 }
 
+int checkForPA(CharString masterKmers, CharString currentKmers, 
+	       CharString inputFilename, vector<CharString> kmer_dbs, 
+	       int position_to_edit)
+{
+	// open our unified kmer database
+        KMC::Runner runner;
+        CKMCFile kmer_database;
+        if(!kmer_database.OpenForListing(toCString(masterKmers)))
+	{
+		cout <<"Error opening kmer database file." << endl;
+		return 1;
+	}	
+
+        // read existing kmer database, which gives us our kmer length
+	uint32 _kmer_length, _mode, _counter_size, _lut_prefix_length, _sig_len, _min_count;
+	uint64 _max_count;
+	uint64 _total_kmers;
+	kmer_database.Info(_kmer_length, _mode, _counter_size, _lut_prefix_length, _sig_len, _min_count, _max_count, _total_kmers);
+	CKmerAPI kmer_object(_kmer_length);
+	
+        // this is the query database for random access searching
+	CKMCFile kmer_query_database;
+	if(!kmer_query_database.OpenForRA(toCString(currentKmers)))
+	{
+		cout <<"Error opening kmer database file " << currentKmers << endl;
+		return 1;
+	}
+	uint32 _kmer_query_length, _query_mode, _query_counter_size, _query_lut_prefix_length, _query_sig_len, _query_min_count;
+	uint64 _query_max_count, _query_total_kmers;
+	kmer_query_database.Info(_kmer_query_length, _query_mode, _query_counter_size, _query_lut_prefix_length, _query_sig_len, _query_min_count, _query_max_count, _query_total_kmers);
+	CKmerAPI kmer_query_object(_kmer_query_length);
+	uint32 counter;
+	
+	vector<bool> buffer;
+
+	// for each unified kmer, we append our kmers to a buffer
+	while(kmer_database.ReadNextKmer(kmer_object, counter))
+	{
+		unsigned long long int encoded;
+		string str;
+		kmer_object.to_string(str);
+		encode(str, encoded);
+
+		if(kmer_query_database.IsKmer(kmer_object) == 1)
+		{
+			buffer.push_back(1);
+		}
+                else
+		{
+			buffer.push_back(0);
+		}
+	}
+
+	kmer_query_database.Close();
+	kmer_database.Close();
+
+	// Calculate file layout
+	size_t numUint64 = (kmer_dbs.size() + 63) / 64;
+	int byte_to_edit = (((position_to_edit + 1) + 63) / 64) - 1;
+	int bit_to_edit = position_to_edit - (byte_to_edit * 64);
+	size_t recordSize = (numUint64 + 1) * 8;
+	
+	CharString lockFilename = inputFilename;
+	append(lockFilename, ".lock.");
+	append(lockFilename, to_string(byte_to_edit));
+
+	// Lock to avoid concurrency issues
+	while (!createLockFile(lockFilename)) {
+		cout << "File locked, waiting 60 seconds" << endl;
+		sleep(60);
+	}
+
+	fstream outfile(toCString(inputFilename), ios::in | ios::out | ios::binary);
+	if (!outfile) {
+		cerr << "Error opening file " << inputFilename << " for writing." << endl;
+		return 1;
+	}
+
+	uint64_t offset;
+	uint64_t byte;
+	for (size_t i = 0; i < buffer.size(); ++i)
+	{
+		if (buffer[i] == 1)
+		{
+			// Byte offset = 8-byte header + offset of record i + offset of target uint64
+			offset = 8 + i * recordSize + byte_to_edit * 8;
+
+			outfile.seekg(offset);
+			outfile.read(reinterpret_cast<char*>(&byte), sizeof(uint64_t));
+
+			byte |= (uint64_t(1) << bit_to_edit);
+			outfile.seekp(offset);
+			outfile.write(reinterpret_cast<char*>(&byte), sizeof(uint64_t));
+		}
+	}
+
+	outfile.close();
+
+	return 0;
+}
+
+/*
 int checkForPA(CharString masterKmers, CharString currentKmers, CharString inputFilename, vector<CharString> kmer_dbs, int position_to_edit)
 {
 	// this vector contains the true/false of each of our master kmers found in the current kmer list
@@ -327,13 +429,13 @@ int checkForPA(CharString masterKmers, CharString currentKmers, CharString input
 		position = (position) + ((numUint64+1)*8);
 		count++;
 	}
-
 	infile.close();
 
 	deleteLockFile(lockFilename);
 
 	return 0;
 }
+*/
 
 vector<CharString> createFileList(CharString kmerDatabaseList)
 {
