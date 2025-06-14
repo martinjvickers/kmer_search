@@ -306,6 +306,8 @@ int checkForPA(CharString masterKmers, CharString currentKmers,
         index += this_batch;
     }
 
+    deleteLockFile(lockFilename);
+
     kmer_database.Close();
     kmer_query_database.Close();
     outfile.close();
