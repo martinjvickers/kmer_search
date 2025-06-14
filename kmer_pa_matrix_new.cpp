@@ -215,6 +215,104 @@ int getListOfKmers(CharString masterDatabase, vector<uint64> &v)
 	return 0;
 }
 
+int checkForPA(CharString masterKmers, CharString currentKmers,
+               CharString inputFilename, vector<CharString> kmer_dbs,
+               int position_to_edit)
+{
+    // Open master KMC DB (listing mode)
+    CKMCFile kmer_database;
+    if (!kmer_database.OpenForListing(toCString(masterKmers))) {
+        cerr << "Error opening master kmer database." << endl;
+        return 1;
+    }
+
+    // Get master DB info
+    uint32 _kmer_length, _mode, _counter_size, _lut_prefix_length, _sig_len, _min_count;
+    uint64 _max_count, _total_kmers;
+    kmer_database.Info(_kmer_length, _mode, _counter_size, _lut_prefix_length,
+                       _sig_len, _min_count, _max_count, _total_kmers);
+    CKmerAPI kmer_object(_kmer_length);
+
+    // Open query DB (random access mode)
+    CKMCFile kmer_query_database;
+    if (!kmer_query_database.OpenForRA(toCString(currentKmers))) {
+        cerr << "Error opening query kmer database." << endl;
+        return 1;
+    }
+
+    uint32 _kmer_query_length, _query_mode, _query_counter_size, _query_lut_prefix_length, _query_sig_len, _query_min_count;
+    uint64 _query_max_count, _query_total_kmers;
+    kmer_query_database.Info(_kmer_query_length, _query_mode, _query_counter_size,
+                             _query_lut_prefix_length, _query_sig_len,
+                             _query_min_count, _query_max_count, _query_total_kmers);
+    CKmerAPI kmer_query_object(_kmer_query_length);
+
+    // Determine where in each record the bit is to be set
+    size_t numUint64 = (kmer_dbs.size() + 63) / 64;
+    size_t record_bytes = (numUint64 + 1) * 8;
+    int byte_to_edit = (((position_to_edit + 1) + 63) / 64) - 1;
+    int bit_to_edit = position_to_edit - (byte_to_edit * 64);
+
+    // Lock file to avoid race conditions
+    CharString lockFilename = inputFilename;
+    append(lockFilename, ".lock.");
+    append(lockFilename, to_string(byte_to_edit));
+    while (!createLockFile(lockFilename)) {
+        cout << "File locked, waiting 60 seconds" << endl;
+        sleep(60);
+    }
+
+    // Open output file
+    fstream outfile(toCString(inputFilename), ios::in | ios::out | ios::binary);
+    if (!outfile) {
+        cerr << "Error opening file " << inputFilename << " for writing." << endl;
+        return 1;
+    }
+
+    // Prepare buffer for batch writing
+    const size_t batch_size = 100000;  // Tune based on your I/O performance
+    std::vector<char> io_buffer(batch_size * record_bytes);
+
+    uint64_t counter;
+    size_t index = 0;
+
+    while (index < _total_kmers) {
+        // How many records in this batch
+        size_t this_batch = std::min(batch_size, static_cast<size_t>(_total_kmers - index));
+
+        // Read batch from disk
+        uint64_t file_offset = 8 + index * record_bytes;
+        outfile.seekg(file_offset);
+        outfile.read(io_buffer.data(), this_batch * record_bytes);
+
+        // Process each kmer in the batch
+        for (size_t i = 0; i < this_batch; ++i) {
+            if (!kmer_database.ReadNextKmer(kmer_object, counter)) {
+                cerr << "Unexpected end of kmer database." << endl;
+                break;
+            }
+
+            if (kmer_query_database.IsKmer(kmer_object) == 1) {
+                size_t record_offset = i * record_bytes + byte_to_edit * 8;
+                uint64_t* word = reinterpret_cast<uint64_t*>(&io_buffer[record_offset]);
+                *word |= (uint64_t(1) << bit_to_edit);
+            }
+        }
+
+        // Write modified batch back
+        outfile.seekp(file_offset);
+        outfile.write(io_buffer.data(), this_batch * record_bytes);
+
+        index += this_batch;
+    }
+
+    kmer_database.Close();
+    kmer_query_database.Close();
+    outfile.close();
+    return 0;
+}
+
+/*
 int checkForPA(CharString masterKmers, CharString currentKmers, 
 	       CharString inputFilename, vector<CharString> kmer_dbs, 
 	       int position_to_edit)
@@ -315,8 +413,10 @@ int checkForPA(CharString masterKmers, CharString currentKmers,
 
 	return 0;
 }
+*/
 
 /*
+// original
 int checkForPA(CharString masterKmers, CharString currentKmers, CharString inputFilename, vector<CharString> kmer_dbs, int position_to_edit)
 {
 	// this vector contains the true/false of each of our master kmers found in the current kmer list
