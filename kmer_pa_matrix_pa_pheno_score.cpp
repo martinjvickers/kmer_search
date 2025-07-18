@@ -29,6 +29,8 @@ using namespace seqan2;
 using namespace std;
 using namespace std::chrono;
 
+int val_global = 0;
+
 struct ModifyStringOptions 
 {
 	CharString kmerDatabasesFilenames;
@@ -40,6 +42,7 @@ struct ModifyStringOptions
 	CharString popFilename;
 	int threads = 1;
 	int blocks = 1;
+	int cutoff = 0;
 };
 
 ModifyStringOptions options; // global
@@ -90,6 +93,10 @@ seqan2::ArgumentParser::ParseResult parseCommandLine(ModifyStringOptions & optio
 			           "Number of threads to use. Ideally the same as the number of cpu-cores you have available to you.",
 				   ArgParseArgument::INTEGER, "INT"));
 
+  addOption(parser, ArgParseOption("c", "cutoff",
+                                   "Cutoff value for initial pheno count",
+                                   ArgParseArgument::INTEGER, "INT"));
+
   addOption(parser, ArgParseOption("b", "blocks",
 			           "Number of blocks of 1MB to read into memory for each PA matrix you have",
 				   ArgParseArgument::INTEGER, "INT"));
@@ -112,6 +119,7 @@ seqan2::ArgumentParser::ParseResult parseCommandLine(ModifyStringOptions & optio
   getOptionValue(options.kmer_size, parser, "kmer-size");
   getOptionValue(options.threads, parser, "threads");
   getOptionValue(options.blocks, parser, "blocks");
+  getOptionValue(options.cutoff, parser, "cutoff");
   getOptionValue(options.popFilename, parser, "population-structure-file");
 
   return ArgumentParser::PARSE_OK;
@@ -399,7 +407,8 @@ void *process_chunk(void *arg)
         	}
 
 		//Check if any phenotype contains values > 0
-		if (any_of(vec.begin(), vec.end(), [](double v) { return v > 5; }))
+		//
+		if (any_of(vec.begin(), vec.end(), [](double v) { return v > val_global; }))
 		{
 			vector<long double> pvals;
 
@@ -419,8 +428,6 @@ void *process_chunk(void *arg)
 					X(counter, 1) = population_scores[accession_name][0]; // first component
 					X(counter, 2) = population_scores[accession_name][1]; // second component
 
-					//X(counter, 3) = bitsset[counter]; // the set bit
-					//X(counter, 3) = phenotype_vec[counter];
 					// i contains the location in the full bit matrix
 		                        int byte_to_edit = i / 64;
 		                        int bit_to_edit = i % 64;									
@@ -437,61 +444,17 @@ void *process_chunk(void *arg)
 					counter++;
 				}
 
-				/*
-				bool debug = 0;
-
-				if(debug == 1)
-				{	
-					string kmer;
-					decode(k.k, kmer, 31);
-					cout << kmer << endl;
-
-                			// experimental:
-		        	        // print out the PA bits of ONLY the accession in the
-                			// phenotype file
-		        	        for(auto i : pheno_to_accession_map)
-                			{
-		               	        	int byte_to_edit = i / 64;
-		                        	int bit_to_edit = i % 64;
-                		        	std::bitset<64> x(k.bits[byte_to_edit]);
-		                        	cout << x[bit_to_edit];
-                			}
-		                	cout << endl;
-
-					cout << "X;" << endl;
-	                                cout << X << endl;
-	                                cout << "Y;" << endl;
-	                                cout << y << endl;
-				}
-*/
-
 				// Solve using QR decomposition (stable for least squares)
 				Eigen::VectorXd coefficients = X.householderQr().solve(y);
 
 				int n = X.rows();   // Number of samples
 				int p = X.cols();   // Number of predictors (intercept + PCs + k-mer)
 
-/*
-				if(debug == 1)
-				{
-					cout << "Coefficients:" << endl;
-					cout << coefficients << endl;
-					cout << "n = " << n << "\t" << "p = " << p << endl;
-				}
-*/
 
 				// Compute residuals and residual sum of squares (RSS)
 				Eigen::VectorXd residuals = y - X * coefficients;
 				long double RSS = residuals.squaredNorm();
 
-				/*
-				if(debug == 1)
-                                {
-										
-					cout << "Residuals:" << endl;
-					cout << residuals << endl;
-				}
-*/
 				// Degrees of freedom for residuals
 				long double df_residual = n - p;
 
@@ -499,15 +462,6 @@ void *process_chunk(void *arg)
 				Eigen::MatrixXd XtX = X.transpose() * X;
 				Eigen::MatrixXd cov_matrix = (RSS / df_residual) * XtX.inverse();
 
-				/*
-				if(debug == 1)
-				{
-					cout << "RSS = " << RSS << "\t" << "DOF = " << df_residual << endl;
-					cout << "Compute variance-covariance matrix of coefficients " << endl << "XtX;" << endl;
-					cout << XtX << endl;
-					cout << "cov_matrix:" << endl;
-					cout << cov_matrix << endl;
-				}*/
 
 				// Extract the standard error of the k-mer coefficient (last one)
 				long double kmer_se = std::sqrt(cov_matrix(p-1, p-1));  // p-1 because indexing starts at 0
@@ -520,19 +474,9 @@ void *process_chunk(void *arg)
 				boost::math::students_t_distribution<long double> t_dist(df_residual);
 				//long double p_value = (long double)2.0 * ((long double)1.0 - boost::math::cdf(t_dist, std::abs(t_stat)));
 				long double p_value = 2.0 * boost::math::cdf(boost::math::complement(t_dist, std::abs(t_stat)));
-
-				/*
-				// Output results
-				if(debug == 1)
-				{
-					std::cout << "K-mer effect size: " << kmer_effect << std::endl;
-					std::cout << "Standard error: " << kmer_se << std::endl;
-					std::cout << "t-statistic: " << t_stat << std::endl;
-					std::cout << "p-value: " << p_value << std::endl;
-				}
-				*/
 				
 				pvals.push_back(p_value);
+				
 			}
 			local_results.push_back({k, vec, num_bits_set, pvals});
 		}
@@ -791,6 +735,9 @@ int main(int argc, char const ** argv)
 	if(res != ArgumentParser::PARSE_OK){
 		return res == ArgumentParser::PARSE_ERROR;
 	}
+
+	// lazy - need to fix
+	val_global = options.cutoff;
 
 	// get list of accessions
 	vector<CharString> accession_names = createFileList(options.kmerDatabasesFilenames);
