@@ -709,10 +709,7 @@ int printOutBuffer(vector<CharString> &matrixFilenames, int num_accessions, vect
         {
 		counter++;
 
-		if ((double)rand() / RAND_MAX > prob)
-		{
-			continue;
-		}
+		if ((double)rand() / RAND_MAX > prob) continue;
 
                 // print the kmer
                 string kmer;
