@@ -728,7 +728,7 @@ int readPopulationStructure(CharString popFilename,
         return 0;
 }
 
-int process(vector<CharString> &matrixFilenames)
+int process(vector<CharString> &matrixFilenames, int num_accessions)
 {
         // open files
 	vector<ifstream> fileStreams;
@@ -742,15 +742,37 @@ int process(vector<CharString> &matrixFilenames)
 	// Print results
 	for (size_t i = 0; i < matrix_buf_vec.size(); i++)
 	{
+		// print the kmer
 		string kmer;
                 decode(matrix_buf_vec[i].k, kmer, 31);
                 cout << kmer << "\t";
 
-    		for (size_t j = 0; j < matrix_buf_vec[i].bits.size(); j++) 
+		int size = matrix_buf_vec[i].bits.size();
+
+		// loop through all but the last bitset
+    		for (size_t j = 0; j < matrix_buf_vec[i].bits.size() - 1; j++) 
 		{
-    			cout << matrix_buf_vec[i].bits[j];
+                        //get bitset reverse it to little endian for readability
+			std::bitset<64> x(reverseBits(matrix_buf_vec[i].bits[j]));
+                        cout << x;
 		}
-		cout << endl;
+
+               	// process the last bitset which could be shorter than 64bit
+//  i need the number of accessions
+               	int bits_to_read = num_accessions - ((size - 1) * 64);
+
+               	//Don't reverse this because addressing individual bits in a bitset
+                //follows Big Endian
+                std::bitset<64> x(matrix_buf_vec[i].bits[size - 1]);
+
+                for(int i = 0; i < bits_to_read; i++)
+                {
+                        cout << x[i];
+                }
+
+
+                cout << endl;
+		
 	}
 
 
@@ -781,7 +803,7 @@ int main(int argc, char const ** argv)
 	val_global = options.cutoff;
 
 	// get list of accessions
-	//vector<CharString> accession_names = createFileList(options.kmerDatabasesFilenames);
+	vector<CharString> accession_names = createFileList(options.kmerDatabasesFilenames);
 
 	// get phenotypes
 	//map<CharString, vector<double>> phenotypes;
@@ -798,13 +820,7 @@ int main(int argc, char const ** argv)
 	// get list of matrix files
 	vector<CharString> matrixFilenames = createFileList(options.outputFilename);
 
-	for (size_t i = 0; i < matrixFilenames.size(); ++i)
-	{
-		std::cout << toCString(matrixFilenames[i]) << std::endl;
-
-	}
-
-	process(matrixFilenames);
+	process(matrixFilenames, accession_names.size());
 
 	return 0;
 }
