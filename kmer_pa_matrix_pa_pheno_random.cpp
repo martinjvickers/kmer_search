@@ -119,13 +119,13 @@ seqan2::ArgumentParser::ParseResult parseCommandLine(ModifyStringOptions & optio
   }
 
   getOptionValue(options.kmerDatabasesFilenames, parser, "kmer-databases");
-  getOptionValue(options.phenotypeFilename, parser, "phenotype-file");
+  //getOptionValue(options.phenotypeFilename, parser, "phenotype-file");
   getOptionValue(options.outputFilename, parser, "input-matrix-file");
   getOptionValue(options.kmer_size, parser, "kmer-size");
-  getOptionValue(options.threads, parser, "threads");
-  getOptionValue(options.blocks, parser, "blocks");
-  getOptionValue(options.cutoff, parser, "cutoff");
-  getOptionValue(options.popFilename, parser, "population-structure-file");
+  //getOptionValue(options.threads, parser, "threads");
+  //getOptionValue(options.blocks, parser, "blocks");
+  //getOptionValue(options.cutoff, parser, "cutoff");
+//  getOptionValue(options.popFilename, parser, "population-structure-file");
 
   return ArgumentParser::PARSE_OK;
 }
@@ -728,6 +728,11 @@ int readPopulationStructure(CharString popFilename,
         return 0;
 }
 
+int process(vector<CharString> &matrixFilenames)
+{
+	return 0;
+}
+
 /* A basic template to get up and running quickly
    		./kmer_pa_matrix_pa_pheno_score -k unified_list.txt \
  		        			-s 31 -p watkins_wheatblast_phenotypes.txt \
@@ -770,7 +775,7 @@ int main(int argc, char const ** argv)
 
 	}
 
-	
+	process(matrixFilenames);
 
 //	process(matrixFilenames, accession_names, phenotypes, phenotypeNames, pheno_to_accession_map, population_structure);
 
