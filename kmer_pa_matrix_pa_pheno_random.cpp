@@ -728,6 +728,48 @@ int readPopulationStructure(CharString popFilename,
         return 0;
 }
 
+int printOutBuffer(vector<CharString> &matrixFilenames, int num_accessions, vector<kmer> matrix_buf_vec)
+{
+        // Print results
+        for (size_t i = 0; i < matrix_buf_vec.size(); i++)
+        {
+                // print the kmer
+                string kmer;
+                decode(matrix_buf_vec[i].k, kmer, 31);
+                cout << kmer << "\t";
+
+                int size = matrix_buf_vec[i].bits.size();
+
+                // loop through all but the last bitset
+                for (size_t j = 0; j < matrix_buf_vec[i].bits.size() - 1; j++)
+                {
+                        //get bitset reverse it to little endian for readability
+                        std::bitset<64> x(reverseBits(matrix_buf_vec[i].bits[j]));
+                        cout << x;
+                }
+
+                // process the last bitset which could be shorter than 64bit
+//  i need the number of accessions
+                int bits_to_read = num_accessions - ((size - 1) * 64);
+
+                //Don't reverse this because addressing individual bits in a bitset
+                //follows Big Endian
+                std::bitset<64> x(matrix_buf_vec[i].bits[size - 1]);
+
+                for(int i = 0; i < bits_to_read; i++)
+                {
+                        cout << x[i];
+                }
+
+
+                cout << endl;
+
+        }
+
+	return 0;
+
+}
+
 int process(vector<CharString> &matrixFilenames, int num_accessions)
 {
         // open files
@@ -739,6 +781,9 @@ int process(vector<CharString> &matrixFilenames, int num_accessions)
 	vector<kmer> matrix_buf_vec;
 	readLineFromAllFilesBuf(fileStreams, matrixFilenames.size(), matrix_buf_vec, 1);
 
+	printOutBuffer(matrixFilenames, num_accessions, matrix_buf_vec);
+
+	/*
 	// Print results
 	for (size_t i = 0; i < matrix_buf_vec.size(); i++)
 	{
@@ -774,7 +819,7 @@ int process(vector<CharString> &matrixFilenames, int num_accessions)
                 cout << endl;
 		
 	}
-
+	*/
 
 	cerr << "Finished" << endl;
 
