@@ -730,6 +730,25 @@ int readPopulationStructure(CharString popFilename,
 
 int process(vector<CharString> &matrixFilenames)
 {
+        // open files
+	vector<ifstream> fileStreams;
+	fileStreams.resize(matrixFilenames.size());
+	openAllFiles(fileStreams, matrixFilenames.size(), matrixFilenames);
+	
+
+	vector<kmer> matrix_buf_vec;
+	readLineFromAllFilesBuf(fileStreams, matrixFilenames.size(), matrix_buf_vec, 100);
+
+	for(auto i : matrix_buf_vec)
+	{
+		//cout << i << endl;	
+	}
+
+
+	cerr << "Finished" << endl;
+	// close files
+	closeAllFiles(fileStreams, matrixFilenames.size(), matrixFilenames);
+
 	return 0;
 }
 
@@ -776,8 +795,6 @@ int main(int argc, char const ** argv)
 	}
 
 	process(matrixFilenames);
-
-//	process(matrixFilenames, accession_names, phenotypes, phenotypeNames, pheno_to_accession_map, population_structure);
 
 	return 0;
 }
