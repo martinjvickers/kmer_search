@@ -735,9 +735,9 @@ int printOutBuffer(vector<CharString> &matrixFilenames, int num_accessions, vect
                 //follows Big Endian
                 std::bitset<64> x(matrix_buf_vec[i].bits[size - 1]);
 
-                for(int i = 0; i < bits_to_read; i++)
+                for(int b = 0; b < bits_to_read; b++)
                 {
-                        cout << x[i];
+                        cout << x[b];
                 }
 
 
