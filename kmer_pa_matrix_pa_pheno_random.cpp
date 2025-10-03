@@ -703,7 +703,7 @@ int printOutBuffer(vector<CharString> &matrixFilenames, int num_accessions, vect
 	srand(time(NULL));
 	// probability of printing a line
 	// 0.01 = 1%
-	double v = 0.01;
+	double v = 0.1;
 	double prob = (double)v / (double)matrix_buf_vec.size();
 
         // Print results
