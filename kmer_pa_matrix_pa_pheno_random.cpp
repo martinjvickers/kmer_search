@@ -744,6 +744,20 @@ int process(vector<CharString> &matrixFilenames)
 		//cout << i << endl;	
 	}
 
+	// Print results
+	for (size_t i = 0; i < matrix_buf_vec.size(); i++)
+	{
+    		cout << "Kmer[" << i << "]: k=" << matrix_buf_vec[i].k << " bits=[";
+    		for (size_t j = 0; j < matrix_buf_vec[i].bits.size(); j++) 
+		{
+    			cout << matrix_buf_vec[i].bits[j];
+			if (j < matrix_buf_vec[i].bits.size() - 1) cout << ", ";
+		}
+
+		cout << "]" << endl;
+	}
+
+
 
 	cerr << "Finished" << endl;
 	// close files
