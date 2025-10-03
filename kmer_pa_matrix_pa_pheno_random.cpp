@@ -699,9 +699,22 @@ int readPopulationStructure(CharString popFilename,
 
 int printOutBuffer(vector<CharString> &matrixFilenames, int num_accessions, vector<kmer> &matrix_buf_vec)
 {
+	// seed once
+	srand(time(NULL));
+	// probability of printing a line
+	// 0.01 = 1%
+	double v = 0.01;
+	double prob = (double)v / (double)matrix_buf_vec.size();
+
         // Print results
         for (size_t i = 0; i < matrix_buf_vec.size(); i++)
         {
+
+		if ((double)rand() / RAND_MAX > prob)
+		{
+			continue;
+		}
+
                 // print the kmer
                 string kmer;
                 decode(matrix_buf_vec[i].k, kmer, 31);
@@ -719,7 +732,7 @@ int printOutBuffer(vector<CharString> &matrixFilenames, int num_accessions, vect
                 }
 
                 // process the last bitset which could be shorter than 64bit
-//  i need the number of accessions
+		//  i need the number of accessions
                 int bits_to_read = num_accessions - ((size - 1) * 64);
 
                 //Don't reverse this because addressing individual bits in a bitset
