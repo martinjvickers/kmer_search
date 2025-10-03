@@ -737,29 +737,25 @@ int process(vector<CharString> &matrixFilenames)
 	
 
 	vector<kmer> matrix_buf_vec;
-	readLineFromAllFilesBuf(fileStreams, matrixFilenames.size(), matrix_buf_vec, 100);
-
-	for(auto i : matrix_buf_vec)
-	{
-		//cout << i << endl;	
-	}
+	readLineFromAllFilesBuf(fileStreams, matrixFilenames.size(), matrix_buf_vec, 1);
 
 	// Print results
 	for (size_t i = 0; i < matrix_buf_vec.size(); i++)
 	{
-    		cout << "Kmer[" << i << "]: k=" << matrix_buf_vec[i].k << " bits=[";
+		string kmer;
+                decode(matrix_buf_vec[i].k, kmer, 31);
+                cout << kmer << "\t";
+
     		for (size_t j = 0; j < matrix_buf_vec[i].bits.size(); j++) 
 		{
     			cout << matrix_buf_vec[i].bits[j];
-			if (j < matrix_buf_vec[i].bits.size() - 1) cout << ", ";
 		}
-
-		cout << "]" << endl;
+		cout << endl;
 	}
 
 
-
 	cerr << "Finished" << endl;
+
 	// close files
 	closeAllFiles(fileStreams, matrixFilenames.size(), matrixFilenames);
 
