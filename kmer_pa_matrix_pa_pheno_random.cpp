@@ -701,9 +701,8 @@ int printOutBuffer(vector<CharString> &matrixFilenames, int num_accessions, vect
 {
 	// probability of printing a line
 	// 0.01 = 1%
-	//double v = 0.01;
-	//double prob = (double)v / (double)matrix_buf_vec.size();
-	double prob = 0.01;
+	double prob = 0.01; // 1%
+	prob = 0.00125; // let's try to target 1.5 million records
 
         // Print results
         for (size_t i = 0; i < matrix_buf_vec.size(); i++)
