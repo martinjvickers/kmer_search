@@ -70,9 +70,12 @@ seqan2::ArgumentParser::ParseResult parseCommandLine(ModifyStringOptions & optio
                                     ArgParseArgument::STRING, "TEXT", true));
   setRequired(parser, "kmer-databases");
 
+/*  
   addOption(parser, ArgParseOption("p", "phenotype-file",
 			           "Your phenotype file for each accession. Accession names must match the accession files exactly.",
                                    ArgParseArgument::STRING, "TEXT", true));
+		   */
+
 
   addOption(parser, ArgParseOption("s", "kmer-size",
 	                           "At the moment we specify the kmer size, this should match the kmer size of the database",
@@ -84,12 +87,14 @@ seqan2::ArgumentParser::ParseResult parseCommandLine(ModifyStringOptions & optio
 				   ArgParseArgument::STRING, "TEXT", true));
   setRequired(parser, "input-matrix-file");
 
+  /*
   addOption(parser, ArgParseOption("pop", "population-structure-file",
                                      "This is the population structure file",
                                         ArgParseArgument::STRING, "TEXT", true));
   setRequired(parser, "population-structure-file");
+*/
 
-  addOption(parser, ArgParseOption("t", "threads",
+  /*addOption(parser, ArgParseOption("t", "threads",
 			           "Number of threads to use. Ideally the same as the number of cpu-cores you have available to you.",
 				   ArgParseArgument::INTEGER, "INT"));
 
@@ -100,7 +105,7 @@ seqan2::ArgumentParser::ParseResult parseCommandLine(ModifyStringOptions & optio
   addOption(parser, ArgParseOption("b", "blocks",
 			           "Number of blocks of 1MB to read into memory for each PA matrix you have",
 				   ArgParseArgument::INTEGER, "INT"));
-
+*/
   setShortDescription(parser, "kmer_pa_matrix");
   setVersion(parser, "0.0.1");
   setDate(parser, "April 2025");
@@ -636,7 +641,9 @@ int process(vector<CharString> &matrixFilenames, vector<CharString> &accession_n
 	fileStreams.resize(matrixFilenames.size());
 	openAllFiles(fileStreams, matrixFilenames.size(), matrixFilenames);
 
-	work(fileStreams, matrixFilenames, phenotypes, accession_names, phenotypeNames, pheno_to_accession_map, population_structure);
+	
+
+	//work(fileStreams, matrixFilenames, phenotypes, accession_names, phenotypeNames, pheno_to_accession_map, population_structure);
 
 	cerr << "Finished" << endl;
 
@@ -740,24 +747,32 @@ int main(int argc, char const ** argv)
 	val_global = options.cutoff;
 
 	// get list of accessions
-	vector<CharString> accession_names = createFileList(options.kmerDatabasesFilenames);
+	//vector<CharString> accession_names = createFileList(options.kmerDatabasesFilenames);
 
 	// get phenotypes
-	map<CharString, vector<double>> phenotypes;
-	vector<CharString> phenotypeNames;
-	readPhenotypeList(options.phenotypeFilename, phenotypes, phenotypeNames);
+	//map<CharString, vector<double>> phenotypes;
+	//vector<CharString> phenotypeNames;
+	//readPhenotypeList(options.phenotypeFilename, phenotypes, phenotypeNames);
 
 	// what we need is a vector of mappings from the phenotype name to the location in kmer_dbs
-	vector<int> pheno_to_accession_map = createPheno2AM(accession_names, phenotypes);
+//	vector<int> pheno_to_accession_map = createPheno2AM(accession_names, phenotypes);
 
 	// get population structure
-	map<CharString, vector<double>> population_structure;
-	readPopulationStructure(options.popFilename, population_structure, phenotypeNames);
+//	map<CharString, vector<double>> population_structure;
+//	readPopulationStructure(options.popFilename, population_structure, phenotypeNames);
 
 	// get list of matrix files
 	vector<CharString> matrixFilenames = createFileList(options.outputFilename);
 
-	process(matrixFilenames, accession_names, phenotypes, phenotypeNames, pheno_to_accession_map, population_structure);
+	for (size_t i = 0; i < matrixFilenames.size(); ++i)
+	{
+		std::cout << toCString(matrixFilenames[i]) << std::endl;
+
+	}
+
+	
+
+//	process(matrixFilenames, accession_names, phenotypes, phenotypeNames, pheno_to_accession_map, population_structure);
 
 	return 0;
 }
