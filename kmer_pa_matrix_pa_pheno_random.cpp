@@ -70,13 +70,6 @@ seqan2::ArgumentParser::ParseResult parseCommandLine(ModifyStringOptions & optio
                                     ArgParseArgument::STRING, "TEXT", true));
   setRequired(parser, "kmer-databases");
 
-/*  
-  addOption(parser, ArgParseOption("p", "phenotype-file",
-			           "Your phenotype file for each accession. Accession names must match the accession files exactly.",
-                                   ArgParseArgument::STRING, "TEXT", true));
-		   */
-
-
   addOption(parser, ArgParseOption("s", "kmer-size",
 	                           "At the moment we specify the kmer size, this should match the kmer size of the database",
 	                            ArgParseArgument::INTEGER, "INT"));
@@ -87,25 +80,6 @@ seqan2::ArgumentParser::ParseResult parseCommandLine(ModifyStringOptions & optio
 				   ArgParseArgument::STRING, "TEXT", true));
   setRequired(parser, "input-matrix-file");
 
-  /*
-  addOption(parser, ArgParseOption("pop", "population-structure-file",
-                                     "This is the population structure file",
-                                        ArgParseArgument::STRING, "TEXT", true));
-  setRequired(parser, "population-structure-file");
-*/
-
-  /*addOption(parser, ArgParseOption("t", "threads",
-			           "Number of threads to use. Ideally the same as the number of cpu-cores you have available to you.",
-				   ArgParseArgument::INTEGER, "INT"));
-
-  addOption(parser, ArgParseOption("c", "cutoff",
-                                   "Cutoff value for initial pheno count",
-                                   ArgParseArgument::INTEGER, "INT"));
-
-  addOption(parser, ArgParseOption("b", "blocks",
-			           "Number of blocks of 1MB to read into memory for each PA matrix you have",
-				   ArgParseArgument::INTEGER, "INT"));
-*/
   setShortDescription(parser, "kmer_pa_matrix");
   setVersion(parser, "0.0.1");
   setDate(parser, "April 2025");
@@ -119,13 +93,8 @@ seqan2::ArgumentParser::ParseResult parseCommandLine(ModifyStringOptions & optio
   }
 
   getOptionValue(options.kmerDatabasesFilenames, parser, "kmer-databases");
-  //getOptionValue(options.phenotypeFilename, parser, "phenotype-file");
   getOptionValue(options.outputFilename, parser, "input-matrix-file");
   getOptionValue(options.kmer_size, parser, "kmer-size");
-  //getOptionValue(options.threads, parser, "threads");
-  //getOptionValue(options.blocks, parser, "blocks");
-  //getOptionValue(options.cutoff, parser, "cutoff");
-//  getOptionValue(options.popFilename, parser, "population-structure-file");
 
   return ArgumentParser::PARSE_OK;
 }
@@ -728,7 +697,7 @@ int readPopulationStructure(CharString popFilename,
         return 0;
 }
 
-int printOutBuffer(vector<CharString> &matrixFilenames, int num_accessions, vector<kmer> matrix_buf_vec)
+int printOutBuffer(vector<CharString> &matrixFilenames, int num_accessions, vector<kmer> &matrix_buf_vec)
 {
         // Print results
         for (size_t i = 0; i < matrix_buf_vec.size(); i++)
@@ -781,11 +750,12 @@ int process(vector<CharString> &matrixFilenames, int num_accessions)
 	vector<kmer> matrix_buf_vec;
 
 	do {
-
+		matrix_buf_vec.clear();
 		readLineFromAllFilesBuf(fileStreams, matrixFilenames.size(), matrix_buf_vec, 1);
 		printOutBuffer(matrixFilenames, num_accessions, matrix_buf_vec);
 
 	} while(matrix_buf_vec.size() > 0);
+
 
 	cerr << "Finished" << endl;
 
