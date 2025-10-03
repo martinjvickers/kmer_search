@@ -697,7 +697,7 @@ int readPopulationStructure(CharString popFilename,
         return 0;
 }
 
-int printOutBuffer(vector<CharString> &matrixFilenames, int num_accessions, vector<kmer> &matrix_buf_vec)
+int printOutBuffer(vector<CharString> &matrixFilenames, int num_accessions, vector<kmer> &matrix_buf_vec, int &counter)
 {
 	// seed once
 	srand(time(NULL));
@@ -709,6 +709,7 @@ int printOutBuffer(vector<CharString> &matrixFilenames, int num_accessions, vect
         // Print results
         for (size_t i = 0; i < matrix_buf_vec.size(); i++)
         {
+		counter++;
 
 		if ((double)rand() / RAND_MAX > prob)
 		{
@@ -760,17 +761,19 @@ int process(vector<CharString> &matrixFilenames, int num_accessions)
 	fileStreams.resize(matrixFilenames.size());
 	openAllFiles(fileStreams, matrixFilenames.size(), matrixFilenames);
 
+	int counter = 0;
+
 	vector<kmer> matrix_buf_vec;
 
 	do {
 		matrix_buf_vec.clear();
 		readLineFromAllFilesBuf(fileStreams, matrixFilenames.size(), matrix_buf_vec, 1);
-		printOutBuffer(matrixFilenames, num_accessions, matrix_buf_vec);
+		printOutBuffer(matrixFilenames, num_accessions, matrix_buf_vec, counter);
 
 	} while(matrix_buf_vec.size() > 0);
 
 
-	cerr << "Finished" << endl;
+	cerr << "Finished " << counter << " lines." <<  endl;
 
 	// close files
 	closeAllFiles(fileStreams, matrixFilenames.size(), matrixFilenames);
