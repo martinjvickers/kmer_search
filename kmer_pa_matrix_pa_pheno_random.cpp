@@ -737,6 +737,7 @@ int printOutBuffer(vector<CharString> &matrixFilenames, int num_accessions, vect
                 string kmer;
                 decode(matrix_buf_vec[i].k, kmer, 31);
                 cout << kmer << "\t";
+		cout << matrix_buf_vec[i].k << "\t";
 
                 int size = matrix_buf_vec[i].bits.size();
 
@@ -776,18 +777,15 @@ int process(vector<CharString> &matrixFilenames, int num_accessions)
 	vector<ifstream> fileStreams;
 	fileStreams.resize(matrixFilenames.size());
 	openAllFiles(fileStreams, matrixFilenames.size(), matrixFilenames);
-	
 
 	vector<kmer> matrix_buf_vec;
 
 	do {
 
-	readLineFromAllFilesBuf(fileStreams, matrixFilenames.size(), matrix_buf_vec, 1);
-
-	printOutBuffer(matrixFilenames, num_accessions, matrix_buf_vec);
+		readLineFromAllFilesBuf(fileStreams, matrixFilenames.size(), matrix_buf_vec, 1);
+		printOutBuffer(matrixFilenames, num_accessions, matrix_buf_vec);
 
 	} while(matrix_buf_vec.size() > 0);
-
 
 	cerr << "Finished" << endl;
 
