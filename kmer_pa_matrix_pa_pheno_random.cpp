@@ -699,11 +699,9 @@ int readPopulationStructure(CharString popFilename,
 
 int printOutBuffer(vector<CharString> &matrixFilenames, int num_accessions, vector<kmer> &matrix_buf_vec, int &counter)
 {
-	// seed once
-	srand(time(NULL));
 	// probability of printing a line
 	// 0.01 = 1%
-	double v = 0.1;
+	double v = 0.01;
 	double prob = (double)v / (double)matrix_buf_vec.size();
 
         // Print results
@@ -791,6 +789,10 @@ int process(vector<CharString> &matrixFilenames, int num_accessions)
 */
 int main(int argc, char const ** argv)
 {
+
+        // seed once
+	srand(time(NULL));
+
 	//parse our options
 	//ModifyStringOptions options; //I've made options global
 	ArgumentParser::ParseResult res = parseCommandLine(options,argc, argv);
