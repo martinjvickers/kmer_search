@@ -750,6 +750,8 @@ int printOutBuffer(vector<CharString> &matrixFilenames, int num_accessions, vect
 
         }
 
+	cout << counter << endl;
+
 	return 0;
 
 }
