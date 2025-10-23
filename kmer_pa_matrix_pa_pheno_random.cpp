@@ -333,6 +333,7 @@ struct ThreadData
 	size_t start_idx, end_idx;
 	vector<ThreadResult> *results; // Store results
 	pthread_mutex_t *mutex; // Synchronization
+        
 };
 
 void *process_chunk(void *arg)
@@ -375,13 +376,10 @@ void *process_chunk(void *arg)
                     			vec[p] += phenotype_vec[p];
                 		}
             		}
-
 			bitsset.push_back(k.bits[byte_to_edit]);
-
         	}
 
 		//Check if any phenotype contains values > 0
-		//
 		if (any_of(vec.begin(), vec.end(), [](double v) { return v > val_global; }))
 		{
 			vector<long double> pvals;
@@ -424,7 +422,6 @@ void *process_chunk(void *arg)
 				int n = X.rows();   // Number of samples
 				int p = X.cols();   // Number of predictors (intercept + PCs + k-mer)
 
-
 				// Compute residuals and residual sum of squares (RSS)
 				Eigen::VectorXd residuals = y - X * coefficients;
 				long double RSS = residuals.squaredNorm();
@@ -436,7 +433,6 @@ void *process_chunk(void *arg)
 				Eigen::MatrixXd XtX = X.transpose() * X;
 				Eigen::MatrixXd cov_matrix = (RSS / df_residual) * XtX.inverse();
 
-
 				// Extract the standard error of the k-mer coefficient (last one)
 				long double kmer_se = std::sqrt(cov_matrix(p-1, p-1));  // p-1 because indexing starts at 0
 				long double kmer_effect = coefficients(p-1);  // Estimated effect size of the k-mer
@@ -446,11 +442,9 @@ void *process_chunk(void *arg)
 
 				// Compute two-tailed p-value using Student's t-distribution
 				boost::math::students_t_distribution<long double> t_dist(df_residual);
-				//long double p_value = (long double)2.0 * ((long double)1.0 - boost::math::cdf(t_dist, std::abs(t_stat)));
 				long double p_value = 2.0 * boost::math::cdf(boost::math::complement(t_dist, std::abs(t_stat)));
 				
 				pvals.push_back(p_value);
-				
 			}
 			local_results.push_back({k, vec, num_bits_set, pvals});
 		}
