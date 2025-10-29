@@ -533,6 +533,7 @@ int printResult(vector<ThreadResult> &results, vector<int> &pheno_to_accession_m
                 }
 		cout << std::defaultfloat;
 
+/*		
 		// experimental:
 		// print out the PA bits of ONLY the accession in the
 		// phenotype file
@@ -564,8 +565,9 @@ int printResult(vector<ThreadResult> &results, vector<int> &pheno_to_accession_m
 		{
 			cout << x[i];
 		}
-
-		cout << endl;
+*/
+		
+		cout << endl; // new line
 	}
 	return 0;
 }
