@@ -43,6 +43,7 @@ struct ModifyStringOptions
 	int threads = 1;
 	int blocks = 1;
 	int cutoff = 0;
+	bool displayPA = false;
 };
 
 ModifyStringOptions options; // global
@@ -101,6 +102,8 @@ seqan2::ArgumentParser::ParseResult parseCommandLine(ModifyStringOptions & optio
 			           "Number of blocks of 1MB to read into memory for each PA matrix you have",
 				   ArgParseArgument::INTEGER, "INT"));
 
+  addOption(parser, seqan2::ArgParseOption("d", "display", "Display Presence/Absence matrix."));
+
   setShortDescription(parser, "kmer_pa_matrix");
   setVersion(parser, "0.0.1");
   setDate(parser, "April 2025");
@@ -121,6 +124,7 @@ seqan2::ArgumentParser::ParseResult parseCommandLine(ModifyStringOptions & optio
   getOptionValue(options.blocks, parser, "blocks");
   getOptionValue(options.cutoff, parser, "cutoff");
   getOptionValue(options.popFilename, parser, "population-structure-file");
+  options.displayPA = isSet(parser, "display");
 
   return ArgumentParser::PARSE_OK;
 }
@@ -508,7 +512,7 @@ int process_phenotype_scores(vector<kmer> &matrix_buf, vector<CharString> &acces
     	return 0;
 }
 
-int printResult(vector<ThreadResult> &results, vector<int> &pheno_to_accession_map, int num_accessions)
+int printResult(vector<ThreadResult> &results, vector<int> &pheno_to_accession_map, int num_accessions, ModifyStringOptions options)
 {
 	for(auto r : results)
 	{
@@ -533,40 +537,41 @@ int printResult(vector<ThreadResult> &results, vector<int> &pheno_to_accession_m
                 }
 		cout << std::defaultfloat;
 
-/*		
-		// experimental:
-		// print out the PA bits of ONLY the accession in the
-		// phenotype file
-                for(auto i : pheno_to_accession_map)
+		if(options.displayPA == true)
 		{
-			int byte_to_edit = i / 64;
-			int bit_to_edit = i % 64;
-			std::bitset<64> x(r.k_value.bits[byte_to_edit]);
-			cout << x[bit_to_edit];
-		}
-		cout << "\t";
+			// experimental:
+			// print out the PA bits of ONLY the accession in the
+			// phenotype file
+                	for(auto i : pheno_to_accession_map)
+			{
+				int byte_to_edit = i / 64;
+				int bit_to_edit = i % 64;
+				std::bitset<64> x(r.k_value.bits[byte_to_edit]);
+				cout << x[bit_to_edit];
+			}
+			cout << "\t";
 
-		// print the whole PA bits
-		int size = r.k_value.bits.size();
-		for(int i = 0; i < size-1; i++)
-		{
-			//get bitset reverse it to little endian for readability
-			std::bitset<64> x(reverseBits(r.k_value.bits[i]));
-			cout << x;
-		}
+			// print the whole PA bits
+			int size = r.k_value.bits.size();
+			for(int i = 0; i < size-1; i++)
+			{
+				//get bitset reverse it to little endian for readability
+				std::bitset<64> x(reverseBits(r.k_value.bits[i]));
+				cout << x;
+			}
 
-		// process the last bitset which could be shorter than 64bit
-		int bits_to_read = num_accessions - ((size - 1) * 64);
-		//Don't reverse this because addressing individual bits in a bitset
-		//follows Big Endian
-		std::bitset<64> x(r.k_value.bits[size - 1]);
+			// process the last bitset which could be shorter than 64bit
+			int bits_to_read = num_accessions - ((size - 1) * 64);
+			//Don't reverse this because addressing individual bits in a bitset
+			//follows Big Endian
+			std::bitset<64> x(r.k_value.bits[size - 1]);
 	
-		for(int i = 0; i < bits_to_read; i++)
-		{
-			cout << x[i];
+			for(int i = 0; i < bits_to_read; i++)
+			{
+				cout << x[i];
+			}
 		}
-*/
-		
+
 		cout << endl; // new line
 	}
 	return 0;
@@ -574,7 +579,7 @@ int printResult(vector<ThreadResult> &results, vector<int> &pheno_to_accession_m
 
 int work(vector<ifstream> &fileStreams, vector<CharString> &matrixFilenames, map<CharString, vector<double>> &phenotypes, 
 	 vector<CharString> &accession_names, vector<CharString> &phenotypeNames, vector<int> &pheno_to_accession_map,
-	 map<CharString, vector<double>> &population_structure) 
+	 map<CharString, vector<double>> &population_structure, ModifyStringOptions options) 
 {
 	int counter = 0;
 	int num_mb = options.blocks; 
@@ -603,7 +608,7 @@ int work(vector<ifstream> &fileStreams, vector<CharString> &matrixFilenames, map
 		cerr << "Time to process that block " << duration.count() << "s " << results.size() << endl;
 
 		// print results and clear the results buffer
-		printResult(results, pheno_to_accession_map, accession_names.size());
+		printResult(results, pheno_to_accession_map, accession_names.size(), options);
 		results.clear();
 
 		counter++;
@@ -616,14 +621,15 @@ int work(vector<ifstream> &fileStreams, vector<CharString> &matrixFilenames, map
 // this function creates and opens the file streams, initiates the work and then closes them.
 int process(vector<CharString> &matrixFilenames, vector<CharString> &accession_names,
 	    map<CharString, vector<double>> &phenotypes, vector<CharString> &phenotypeNames,
-	    vector<int> &pheno_to_accession_map, map<CharString, vector<double>> &population_structure)
+	    vector<int> &pheno_to_accession_map, map<CharString, vector<double>> &population_structure,
+	    ModifyStringOptions options)
 {
 	// open files
 	vector<ifstream> fileStreams;
 	fileStreams.resize(matrixFilenames.size());
 	openAllFiles(fileStreams, matrixFilenames.size(), matrixFilenames);
 
-	work(fileStreams, matrixFilenames, phenotypes, accession_names, phenotypeNames, pheno_to_accession_map, population_structure);
+	work(fileStreams, matrixFilenames, phenotypes, accession_names, phenotypeNames, pheno_to_accession_map, population_structure, options);
 
 	cerr << "Finished" << endl;
 
@@ -744,7 +750,7 @@ int main(int argc, char const ** argv)
 	// get list of matrix files
 	vector<CharString> matrixFilenames = createFileList(options.outputFilename);
 
-	process(matrixFilenames, accession_names, phenotypes, phenotypeNames, pheno_to_accession_map, population_structure);
+	process(matrixFilenames, accession_names, phenotypes, phenotypeNames, pheno_to_accession_map, population_structure, options);
 
 	return 0;
 }
