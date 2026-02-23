@@ -175,9 +175,6 @@ int readInPA(vector<CharString> &pa_matrix, int kmer_size, vector<CharString> &k
 			std::cerr << "Failed to open file: " << filename << std::endl;
 			return 1;
 		}
-
-
-		cout << "opened " << filename << endl;
 	}
 
 	size_t numUint64 = (length(kmer_dbs) + 63) / 64; // number of uints used
