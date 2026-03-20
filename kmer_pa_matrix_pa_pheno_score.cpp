@@ -610,7 +610,7 @@ int work(vector<ifstream> &fileStreams, vector<CharString> &matrixFilenames, map
 
 		// now we actually process something
 		start = high_resolution_clock::now();
-		process_phenotype_scores(matrix_buf, accession_names, phenotypes, phenotypeNames.size(), pheno_to_accession_map, 4, results, population_structure);
+		process_phenotype_scores(matrix_buf, accession_names, phenotypes, phenotypeNames.size(), pheno_to_accession_map, options.threads, results, population_structure);
 		stop = high_resolution_clock::now();
 		duration = duration_cast<seconds>(stop - start);
 		cerr << "Time to process that block " << duration.count() << "s " << results.size() << endl;
