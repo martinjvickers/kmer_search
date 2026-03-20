@@ -20,6 +20,9 @@
 #include <fcntl.h>
 #include <string>
 #include <set>
+#include <queue>
+#include <algorithm>
+#include <limits>
 #include <seqan/seq_io.h>
 #include <Eigen/Dense>  // Main Eigen header
 #include <boost/math/distributions/students_t.hpp> // For p-value computation
@@ -44,6 +47,8 @@ struct ModifyStringOptions
 	int blocks = 1;
 	int cutoff = 0;
 	bool displayPA = false;
+	int top_n = 1000000;
+	bool print_all = false;
 };
 
 ModifyStringOptions options; // global
@@ -102,6 +107,13 @@ seqan2::ArgumentParser::ParseResult parseCommandLine(ModifyStringOptions & optio
 			           "Number of blocks of 1MB to read into memory for each PA matrix you have",
 				   ArgParseArgument::INTEGER, "INT"));
 
+  addOption(parser, ArgParseOption("N", "top-n",
+                                   "Keep at most this may k-mers with the smallest min p-value",
+                                   ArgParseArgument::INTEGER, "INT"));
+
+  addOption(parser, ArgParseOption("a", "print-all",
+			  	   "Print every passing kmer"));
+
   addOption(parser, seqan2::ArgParseOption("d", "display", "Display Presence/Absence matrix."));
 
   setShortDescription(parser, "kmer_pa_matrix");
@@ -125,6 +137,17 @@ seqan2::ArgumentParser::ParseResult parseCommandLine(ModifyStringOptions & optio
   getOptionValue(options.cutoff, parser, "cutoff");
   getOptionValue(options.popFilename, parser, "population-structure-file");
   options.displayPA = isSet(parser, "display");
+
+  options.print_all = isSet(parser, "print-all");
+  if(isSet(parser, "top-n"))
+  {
+  	getOptionValue(options.top_n, parser, "top-n");
+	if(options.top_n < 1)
+	{
+		cerr << "Error: --top-n must be at least 1." << endl;
+		return ArgumentParser::PARSE_ERROR;
+	}
+  }
 
   return ArgumentParser::PARSE_OK;
 }
