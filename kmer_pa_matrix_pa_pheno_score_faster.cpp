@@ -338,7 +338,7 @@ int readLineFromAllFilesBuf(vector<ifstream> &fileStreams, int numFiles, vector<
 		// populate matrix_buf_vec with mb X buffersize of data
 		for(int m = 0; m < mb; m++)
 		{
-			vector<uint64_t> buffer(buffer_size);
+			//vector<uint64_t> buffer(buffer_size);
 		
 			size_t read_count = fileStreams[i].read(reinterpret_cast<char*>(buffer.data()), buffer_size * sizeof(uint64_t)).gcount() / sizeof(uint64_t);
 			if (read_count == 0) break;  // End of file
@@ -705,6 +705,12 @@ int work(vector<ifstream> &fileStreams, vector<CharString> &matrixFilenames, map
 		counter++;
 
 	} while(matrix_buf.size() > 0);
+
+	if (!options.print_all)
+	{
+		cerr << "Writing " << kept.size() << " k-mer row(s), sorted by min p-value (cap " << options.top_n << ")" << endl;
+		sortAndPrintKept(kept, pheno_to_accession_map, accession_names.size(), options);
+	}
 
 	return 0;
 }
