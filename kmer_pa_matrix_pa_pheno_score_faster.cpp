@@ -297,10 +297,15 @@ int closeAllFiles(vector<ifstream> &fileStreams, int numFiles, vector<CharString
 	return 0;
 }	
 
-int readLineFromAllFilesBuf(vector<ifstream> &fileStreams, int numFiles, vector<kmer> &matrix_buf_vec, int mb)
+int readLineFromAllFilesBuf(vector<ifstream> &fileStreams, int numFiles, vector<kmer> &matrix_buf_vec, int mb, vector<uint64_t> &buffer)
 {
 	// 8MB buffer size
 	const size_t buffer_size = 1 * 1024 * 1024;
+
+	if(buffer.size() < buffer_size)
+	{
+		buffer.resize(buffer_size);
+	}
 
 	// work on one file
         for(int i = 0; i < numFiles; i++)
@@ -584,6 +589,7 @@ int work(vector<ifstream> &fileStreams, vector<CharString> &matrixFilenames, map
 	int counter = 0;
 	int num_mb = options.blocks; 
 	vector<kmer> matrix_buf;
+	vector<uint64_t> buffer;
 	vector<ThreadResult> results;
 	do
 	{
@@ -595,7 +601,7 @@ int work(vector<ifstream> &fileStreams, vector<CharString> &matrixFilenames, map
 
 		// read from your files in num_mb blocks of 1MB
 		start = high_resolution_clock::now();
-		readLineFromAllFilesBuf(fileStreams, matrixFilenames.size(), matrix_buf, num_mb);
+		readLineFromAllFilesBuf(fileStreams, matrixFilenames.size(), matrix_buf, num_mb, buffer);
 		stop = high_resolution_clock::now();
 		duration = duration_cast<seconds>(stop - start);
 		cerr << "Read " << num_mb << " block(s) of 1MB in " << duration.count() << "s" << endl;
