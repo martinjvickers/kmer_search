@@ -380,6 +380,39 @@ struct ThreadResult
 	vector<long double> pvals;
 };
 
+static long double minPhenotypeP(const ThreadResult &r)
+{
+	if(r.pvals.empty())
+	{
+		return numeric_limits<long double>::infinity();
+	}
+	long double m = r.pvals[0];
+	for(size_t i = 1; i < r.pvals.size(); ++i)
+	{
+		if(r.pvals[i] < m)
+		{
+			m = r.pvals[i];
+		}
+	}
+	return m;
+}
+
+struct HitRow
+{
+	long double min_p;
+	ThreadResult row;
+};
+
+static void keepSmallestByMinP(vector<HitRow> &v, int n)
+{
+	if(n < 1 || static_cast<int>(v.size()) <= n)
+	{
+		return;
+	}
+	nth_element(v.begin(), v.begin() + n, v.end(), [](const HitRow &a, const HitRow &b) {return a.min_p < b.min_p; });
+	v.resize(static_cast<size_t>(n));
+}
+
 struct ThreadData
 {
 	vector<kmer> *matrix_buf;
@@ -540,10 +573,8 @@ int process_phenotype_scores(vector<kmer> &matrix_buf, vector<CharString> &acces
     	return 0;
 }
 
-int printResult(vector<ThreadResult> &results, vector<int> &pheno_to_accession_map, int num_accessions, ModifyStringOptions options)
+int printOneThreadResult(const ThreadResult &r, vector<int> &pheno_to_accession_map, int num_accessions, ModifyStringOptions options)
 {
-	for(auto r : results)
-	{
 		// decode and print kmer
 		string kmer;
 		decode(r.k_value.k, kmer, 31);
@@ -601,9 +632,27 @@ int printResult(vector<ThreadResult> &results, vector<int> &pheno_to_accession_m
 		}
 
 		cout << endl; // new line
-	}
 	return 0;
 }
+
+static void printResult(vector<ThreadResult> &results, vector<int> &pheno_to_accession_map, int num_accessions, ModifyStringOptions options)
+{
+	for(auto &r : results)
+		printOneThreadResult(r, pheno_to_accession_map, num_accessions, options);
+}
+
+static void sortAndPrintKept(vector<HitRow> &kept, vector<int> &pheno_to_accession_map, int num_accessions, ModifyStringOptions options)
+{
+	sort(kept.begin(), kept.end(), [](const HitRow &a, const HitRow &b) {
+			if (a.min_p != b.min_p) return a.min_p < b.min_p;
+			return a.row.k_value.k < b.row.k_value.k;
+	});
+	for(const auto &h : kept)
+	{
+		printOneThreadResult(h.row, pheno_to_accession_map, num_accessions, options);	
+	}
+}
+
 
 int work(vector<ifstream> &fileStreams, vector<CharString> &matrixFilenames, map<CharString, vector<double>> &phenotypes, 
 	 vector<CharString> &accession_names, vector<CharString> &phenotypeNames, vector<int> &pheno_to_accession_map,
@@ -614,6 +663,7 @@ int work(vector<ifstream> &fileStreams, vector<CharString> &matrixFilenames, map
 	vector<kmer> matrix_buf;
 	vector<uint64_t> buffer;
 	vector<ThreadResult> results;
+	vector<HitRow> kept;
 	do
 	{
 		auto start = high_resolution_clock::now();
@@ -637,7 +687,19 @@ int work(vector<ifstream> &fileStreams, vector<CharString> &matrixFilenames, map
 		cerr << "Time to process that block " << duration.count() << "s " << results.size() << endl;
 
 		// print results and clear the results buffer
-		printResult(results, pheno_to_accession_map, accession_names.size(), options);
+		if(options.print_all)
+		{
+			printResult(results, pheno_to_accession_map, accession_names.size(), options);
+		}
+		else
+		{
+			for(auto &r : results)
+			{
+				kept.push_back(HitRow{minPhenotypeP(r), std::move(r)});
+
+			}
+			keepSmallestByMinP(kept, options.top_n);
+		}
 		results.clear();
 
 		counter++;
