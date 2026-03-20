@@ -299,7 +299,7 @@ int closeAllFiles(vector<ifstream> &fileStreams, int numFiles, vector<CharString
 
 int readLineFromAllFilesBuf(vector<ifstream> &fileStreams, int numFiles, vector<kmer> &matrix_buf_vec, int mb)
 {
-	// 1MB buffer size
+	// 8MB buffer size
 	const size_t buffer_size = 1 * 1024 * 1024;
 
 	// work on one file
