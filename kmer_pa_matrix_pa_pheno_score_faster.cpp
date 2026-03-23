@@ -32,8 +32,6 @@ using namespace seqan2;
 using namespace std;
 using namespace std::chrono;
 
-int val_global = 0;
-
 struct ModifyStringOptions 
 {
 	CharString kmerDatabasesFilenames;
@@ -45,7 +43,6 @@ struct ModifyStringOptions
 	CharString popFilename;
 	int threads = 1;
 	int blocks = 1;
-	int cutoff = 0;
 	bool displayPA = false;
 	int top_n = 1000000;
 	bool print_all = false;
@@ -99,12 +96,8 @@ seqan2::ArgumentParser::ParseResult parseCommandLine(ModifyStringOptions & optio
 			           "Number of threads to use. Ideally the same as the number of cpu-cores you have available to you.",
 				   ArgParseArgument::INTEGER, "INT"));
 
-  addOption(parser, ArgParseOption("c", "cutoff",
-                                   "Cutoff value for initial pheno count",
-                                   ArgParseArgument::INTEGER, "INT"));
-
   addOption(parser, ArgParseOption("b", "blocks",
-			           "Number of blocks of 1MB to read into memory for each PA matrix you have",
+			           "Number of blocks of 8MB to read into memory for each PA matrix you have",
 				   ArgParseArgument::INTEGER, "INT"));
 
   addOption(parser, ArgParseOption("N", "top-n",
@@ -116,9 +109,9 @@ seqan2::ArgumentParser::ParseResult parseCommandLine(ModifyStringOptions & optio
 
   addOption(parser, seqan2::ArgParseOption("d", "display", "Display Presence/Absence matrix."));
 
-  setShortDescription(parser, "kmer_pa_matrix");
+  setShortDescription(parser, "kmat-gwas -s 31 -t 64 -b 100 -k unified_list.txt -p matrix_list.txt -pop PCA_full.tsv");
   setVersion(parser, "0.0.1");
-  setDate(parser, "April 2025");
+  setDate(parser, "March 2026");
   addUsageLine(parser, "-k kmerdb -i pa_matrix.bin \
                         [\\fIOPTIONS\\fP] ");
   addDescription(parser, "");
@@ -134,7 +127,6 @@ seqan2::ArgumentParser::ParseResult parseCommandLine(ModifyStringOptions & optio
   getOptionValue(options.kmer_size, parser, "kmer-size");
   getOptionValue(options.threads, parser, "threads");
   getOptionValue(options.blocks, parser, "blocks");
-  getOptionValue(options.cutoff, parser, "cutoff");
   getOptionValue(options.popFilename, parser, "population-structure-file");
   options.displayPA = isSet(parser, "display");
 
@@ -494,11 +486,11 @@ void *process_chunk(void *arg)
 
 		// Gate: vec = Y^T z (sum of phenotype values for carriers)
 		vec_eig.noalias() = Y.transpose() * z;
-		bool pass_gate = false;
-		for (int v = 0; v < P; ++v) {
-			if (vec_eig[v] > val_global) { pass_gate = true; break; }
-		}
-		if (!pass_gate) continue;
+		//bool pass_gate = false;
+		//for (int v = 0; v < P; ++v) {
+		//	if (vec_eig[v] > val_global) { pass_gate = true; break; }
+		//}
+		//if (!pass_gate) continue;
 
 		// Residualize z w.r.t. [1, PC1, PC2]
 		z_proj.noalias() = Q.transpose() * z; // (3)
@@ -825,9 +817,6 @@ int main(int argc, char const ** argv)
 	if(res != ArgumentParser::PARSE_OK){
 		return res == ArgumentParser::PARSE_ERROR;
 	}
-
-	// lazy - need to fix
-	val_global = options.cutoff;
 
 	// get list of accessions
 	vector<CharString> accession_names = createFileList(options.kmerDatabasesFilenames);
