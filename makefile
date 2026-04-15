@@ -30,7 +30,7 @@ kmer_pa_matrix_pa_pheno_random : kmer_pa_matrix_pa_pheno_random.cpp
 kmer_pa_matrix_pa_pheno_score_faster : kmer_pa_matrix_pa_pheno_score_faster.cpp
 		$(CC) -O3 $^ $(LD) $(INC) $(LIB) -o $@
 kmer_pa_matrix_pa_pheno_grammar_score : kmer_pa_matrix_pa_pheno_grammar_score.cpp
-		$(CC) -O3 $^ $(LD) $(INC) $(LIB) -o $@
+		$(CC) -O3 $^ $(INC) $(LIB) -o $@
 kmat_gene_search : kmat_gene_search.cpp
 		$(CC) -O3 $^ $(LD) $(INC) $(LIB) -o $@
 clean:
