@@ -22,11 +22,15 @@
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <string>
+#include <vector>
+#include <map>
 #include <set>
 #include <queue>
 #include <algorithm>
 #include <limits>
 #include <cmath>
+#include <cstdint>
+#include <bitset>
 #include <pthread.h>
 #include <Eigen/Dense>
 
@@ -52,8 +56,8 @@ ModifyStringOptions options; // global
 
 struct kmer
 {
-	uint64 k;
-	vector<uint64> bits;
+	uint64_t k;
+	vector<uint64_t> bits;
 };
 
 static void printHelpAndExit(const char *prog, int code)
@@ -146,7 +150,7 @@ int encode(const std::string& kmer, unsigned long long int& x_ull)
 	return 0;
 }
 
-int decode(const unsigned long long int& x_ull, std::string& kmer, uint32 kmer_length)
+int decode(const unsigned long long int& x_ull, std::string& kmer, uint32_t kmer_length)
 {
 	kmer.clear();
 	for (size_t i = 0; i < kmer_length; ++i)
@@ -260,17 +264,17 @@ vector<int> createPheno2AM(const vector<string> &accession_names,
 
 uint64_t reverseBits(uint64_t n)
 {
-	bitset<64> bits(n);
+	std::bitset<64> bits(n);
 	string s = bits.to_string();
 	reverse(s.begin(), s.end());
-	return bitset<64>(s).to_ulong();
+	return std::bitset<64>(s).to_ullong();
 }
 
-int openAllFiles(vector<ifstream> &fileStreams, int numFiles, vector<CharString> &filenames)
+int openAllFiles(vector<ifstream> &fileStreams, int numFiles, const vector<string> &filenames)
 {
 	for (int i = 0; i < numFiles; i++)
 	{
-		fileStreams[i].open(toCString(filenames[i]), std::ios::binary);
+		fileStreams[i].open(filenames[i], std::ios::binary);
 		if (!fileStreams[i])
 		{
 			cerr << "Error opening file: " << filenames[i] << std::endl;
@@ -280,7 +284,7 @@ int openAllFiles(vector<ifstream> &fileStreams, int numFiles, vector<CharString>
 	return 0;
 }
 
-int closeAllFiles(vector<ifstream> &fileStreams, int numFiles, vector<CharString> &filenames)
+int closeAllFiles(vector<ifstream> &fileStreams, int numFiles, const vector<string> &filenames)
 {
 	for (int i = 0; i < numFiles; i++)
 	{
@@ -685,7 +689,7 @@ static int printOne(const ThreadResult &r,
                     const ModifyStringOptions &options)
 {
 	string kmer_s;
-	decode(r.k_value.k, kmer_s, (uint32)options.kmer_size);
+	decode(r.k_value.k, kmer_s, (uint32_t)options.kmer_size);
 	cout << kmer_s << "\t";
 	for(double v : r.scores) cout << v << "\t";
 	cout << r.num_bits_set;
