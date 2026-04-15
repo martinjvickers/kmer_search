@@ -5,7 +5,7 @@ LIB = -Wl,--whole-archive -lpthread -lgmp -lgmpxx -lz -lm -llzma -lbz2 -lrt -Wl,
 INC = -I./seqan/include -I/usr/include/eigen3
 LD =  KMC/bin/libkmc_core.a 
 
-all : KMC/bin/libkmc_core.a kmer_search kmer_pa_matrix kmer_pa_matrix_new kmer_pa_matrix_search kmer_pa_matrix_gene_search kmer_pa_matrix_dump kmer_pa_matrix_gene_search_multi kmer_pa_matrix_pa_pheno_score kmer_pa_matrix_pa_pheno_random kmer_pa_matrix_pa_pheno_score_faster kmat_gene_search
+all : KMC/bin/libkmc_core.a kmer_search kmer_pa_matrix kmer_pa_matrix_new kmer_pa_matrix_search kmer_pa_matrix_gene_search kmer_pa_matrix_dump kmer_pa_matrix_gene_search_multi kmer_pa_matrix_pa_pheno_score kmer_pa_matrix_pa_pheno_random kmer_pa_matrix_pa_pheno_score_faster kmer_pa_matrix_pa_pheno_grammar_score kmat_gene_search
 
 kmer_search : kmer_search.cpp
 		$(CC) -O3 $^ $(LD) $(INC) $(LIB) -o $@
@@ -29,7 +29,9 @@ kmer_pa_matrix_pa_pheno_random : kmer_pa_matrix_pa_pheno_random.cpp
 		$(CC) -O3 $^ $(LD) $(INC) $(LIB) -o $@
 kmer_pa_matrix_pa_pheno_score_faster : kmer_pa_matrix_pa_pheno_score_faster.cpp
 		$(CC) -O3 $^ $(LD) $(INC) $(LIB) -o $@
+kmer_pa_matrix_pa_pheno_grammar_score : kmer_pa_matrix_pa_pheno_grammar_score.cpp
+		$(CC) -O3 $^ $(LD) $(INC) $(LIB) -o $@
 kmat_gene_search : kmat_gene_search.cpp
 		$(CC) -O3 $^ $(LD) $(INC) $(LIB) -o $@
 clean:
-		rm kmer_search kmer_msearch kmer_pa_matrix kmer_pa_matrix_new kmer_pa_matrix_search kmer_pa_matrix_gene_search kmer_pa_matrix_dump kmer_pa_matrix_gene_search_multi kmer_pa_matrix_pa_pheno_score kmer_pa_matrix_pa_pheno_score_faster kmat_gene_search
+		rm kmer_search kmer_msearch kmer_pa_matrix kmer_pa_matrix_new kmer_pa_matrix_search kmer_pa_matrix_gene_search kmer_pa_matrix_dump kmer_pa_matrix_gene_search_multi kmer_pa_matrix_pa_pheno_score kmer_pa_matrix_pa_pheno_score_faster kmer_pa_matrix_pa_pheno_grammar_score kmat_gene_search
