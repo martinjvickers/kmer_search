@@ -46,6 +46,7 @@ struct ModifyStringOptions
 	bool displayPA = false;
 	int top_n = 1000000;
 	bool print_all = false;
+	int n_pcs = 2;
 };
 
 ModifyStringOptions options; // global
@@ -107,6 +108,10 @@ seqan2::ArgumentParser::ParseResult parseCommandLine(ModifyStringOptions & optio
   addOption(parser, ArgParseOption("a", "print-all",
 			  	   "Print every passing kmer"));
 
+  addOption(parser, ArgParseOption("npc", "n-pcs",
+                                   "Number of population-structure principal components to use as covariates (default 2)",
+                                   ArgParseArgument::INTEGER, "INT"));
+
   addOption(parser, seqan2::ArgParseOption("d", "display", "Display Presence/Absence matrix."));
 
   setShortDescription(parser, "kmat-gwas -s 31 -t 64 -b 100 -k unified_list.txt -p matrix_list.txt -pop PCA_full.tsv");
@@ -137,6 +142,15 @@ seqan2::ArgumentParser::ParseResult parseCommandLine(ModifyStringOptions & optio
 	if(options.top_n < 1)
 	{
 		cerr << "Error: --top-n must be at least 1." << endl;
+		return ArgumentParser::PARSE_ERROR;
+	}
+  }
+  if(isSet(parser, "n-pcs"))
+  {
+  	getOptionValue(options.n_pcs, parser, "n-pcs");
+	if(options.n_pcs < 1)
+	{
+		cerr << "Error: --n-pcs must be at least 1." << endl;
 		return ArgumentParser::PARSE_ERROR;
 	}
   }
@@ -430,10 +444,12 @@ void *process_chunk(void *arg)
 	vector<int> &pheno_to_accession_map = *data->pheno_to_accession_map;
 	const int P = data->num_phenoms;
 	const int N = static_cast<int>(pheno_to_accession_map.size());
+	const int n_pcs = options.n_pcs;
+	const int K = 1 + n_pcs; // intercept + PCs
 
-	// --- Build dense Y (N x P) and C (N x 3) once per thread in the row order of pheno_to_accession_map
+	// --- Build dense Y (N x P) and C (N x K) once per thread in the row order of pheno_to_accession_map
 	Eigen::MatrixXd Y(N, P);
-	Eigen::MatrixXd C(N, 3);
+	Eigen::MatrixXd C(N, K);
 	std::vector<int>      word_idx(N);
 	std::vector<uint64_t> bit_mask(N);
 
@@ -444,10 +460,16 @@ void *process_chunk(void *arg)
 		auto &ph = phenotypes[acc]; // assume present
 		for (int v = 0; v < P; ++v) Y(r, v) = ph[v];
 
-		auto &pcs = population_scores[acc]; // assume size >= 2
+		auto &pcs = population_scores[acc];
+		if (static_cast<int>(pcs.size()) < n_pcs) {
+			cerr << "Error: accession " << acc << " has " << pcs.size()
+			     << " population-structure component(s), but --n-pcs is " << n_pcs << "." << endl;
+			exit(1);
+		}
 		C(r, 0) = 1.0;
-		C(r, 1) = pcs[0];
-		C(r, 2) = pcs[1];
+		for (int c = 0; c < n_pcs; ++c) {
+			C(r, 1 + c) = pcs[c];
+		}
 
 		word_idx[r] = i >> 6;
 		bit_mask[r] = (1ULL << (i & 63));
@@ -455,17 +477,17 @@ void *process_chunk(void *arg)
 
 	// --- Thin-Q for C and residualize phenotypes once (FWL)
 	Eigen::HouseholderQR<Eigen::MatrixXd> qr(C);
-	Eigen::MatrixXd Q = qr.householderQ() * Eigen::MatrixXd::Identity(N, 3); // (N x 3)
+	Eigen::MatrixXd Q = qr.householderQ() * Eigen::MatrixXd::Identity(N, K); // (N x K)
 	Eigen::MatrixXd Y_res = Y - Q * (Q.transpose() * Y);                      // (N x P)
 	Eigen::RowVectorXd Syy_res = Y_res.colwise().squaredNorm();
-	const int df = N - 4; // intercept + 2 PCs + k-mer
+	const int df = N - K - 1; // intercept + PCs + k-mer
 
 	// --- Per-thread temporaries
 	Eigen::VectorXd z(N);
 	Eigen::VectorXd z_res(N);
 	Eigen::VectorXd vec_eig(P);
 	Eigen::RowVectorXd g(P);
-	Eigen::Vector3d z_proj;
+	Eigen::VectorXd z_proj(K);
 
 	vector<ThreadResult> local_results; // Store local results
 	local_results.reserve(data->end_idx - data->start_idx);
@@ -492,8 +514,8 @@ void *process_chunk(void *arg)
 		//}
 		//if (!pass_gate) continue;
 
-		// Residualize z w.r.t. [1, PC1, PC2]
-		z_proj.noalias() = Q.transpose() * z; // (3)
+		// Residualize z w.r.t. [1, PC1, ..., PCn]
+		z_proj.noalias() = Q.transpose() * z; // (K)
 		z_res.noalias()  = z - Q * z_proj;    // (N)
 		const double szz = z_res.squaredNorm();
 		if (szz == 0.0) continue;
