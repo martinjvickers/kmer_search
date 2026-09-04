@@ -394,11 +394,12 @@ int readInPA_random_access_indexed(std::vector<CharString> &pa_matrix,
 
         if (!found)
         {
-            //std::cout << kmer_str << "\tNA\n";
-            continue;
+            words.assign(((size_t)length(kmer_dbs) + 63) / 64, 0ULL);
         }
-
-        fetch_words_at_row(infiles, row_index, (uint64_t)kcode, words, /*sanity_check=*/true);
+        else
+        {
+            fetch_words_at_row(infiles, row_index, (uint64_t)kcode, words, /*sanity_check=*/true);
+        }
 
         std::cout << kmer_str << "\t";
         print_bits_accession_order(words, (size_t)length(kmer_dbs));
