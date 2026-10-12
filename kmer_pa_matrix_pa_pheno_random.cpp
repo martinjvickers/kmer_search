@@ -6,6 +6,7 @@
  * */
 
 #include <iostream>
+#include "list_file.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <seqan/arg_parse.h>
@@ -157,18 +158,7 @@ int decode(const unsigned long long int& x_ull, std::string& kmer, uint32 kmer_l
 
 vector<CharString> createFileList(CharString kmerDatabaseList)
 {
-	vector<CharString> v;
-	string line;
-	ifstream file(toCString(kmerDatabaseList));
-	if (file.is_open())
-	{
-		while (getline(file, line)) 
-		{
-			v.push_back(line);
-		}
-		file.close();
-	}
-	return v;
+    return readListFile<CharString>(toCString(kmerDatabaseList));
 }
 
 int readPhenotypeList(CharString phenotypesFilename,
@@ -814,3 +804,4 @@ int main(int argc, char const ** argv)
 
 	return 0;
 }
+

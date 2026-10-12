@@ -2,6 +2,7 @@
  */
 
 #include <iostream>
+#include "list_file.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <seqan/arg_parse.h>
@@ -132,19 +133,7 @@ int decode(const unsigned long long int& x_ull, std::string& kmer, uint32_t kmer
 
 vector<CharString> createFileList(CharString listFile)
 {
-    vector<CharString> v;
-    string line;
-    ifstream file(toCString(listFile));
-    if (file.is_open())
-    {
-        while (getline(file, line))
-        {
-            if (!line.empty())
-                v.push_back(line);
-        }
-        file.close();
-    }
-    return v;
+    return readListFile<CharString>(toCString(listFile));
 }
 
 void kmers_from_gene(CharString filename, std::set<uint64_t> &kmers_to_search_for, int kmer_size)
@@ -436,3 +425,4 @@ int main(int argc, char const ** argv)
                                          std::string(toCString(options.indexFilename)),
                                          options.forceRebuildIndex);
 }
+

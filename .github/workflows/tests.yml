@@ -1,0 +1,8 @@
+name: List file regression tests
+on: [push, pull_request]
+jobs:
+  list-files:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make test

@@ -12,6 +12,7 @@
  */
 
 #include <iostream>
+#include "list_file.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <chrono>
@@ -171,16 +172,7 @@ int decode(const unsigned long long int& x_ull, std::string& kmer, uint32_t kmer
 
 vector<string> createFileList(const string &filename)
 {
-	vector<string> v;
-	string line;
-	ifstream file(filename);
-	if (file.is_open())
-	{
-		while (getline(file, line))
-			v.push_back(line);
-		file.close();
-	}
-	return v;
+    return readListFile<string>(filename.c_str());
 }
 
 int readPhenotypeList(const string &phenotypesFilename,
@@ -943,4 +935,5 @@ int main(int argc, char const ** argv)
 
 	return process(matrixFilenames, pheno_to_accession_map, T, sumT, P, (int)accession_names.size(), options);
 }
+
 

@@ -6,6 +6,7 @@
  * */
 
 #include <iostream>
+#include "list_file.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <seqan/arg_parse.h>
@@ -324,18 +325,7 @@ int checkForPA(CharString masterKmers, CharString currentKmers, CharString input
 
 vector<CharString> createFileList(CharString kmerDatabaseList)
 {
-	vector<CharString> v;
-	string line;
-	ifstream file(toCString(kmerDatabaseList));
-	if (file.is_open())
-	{
-		while (getline(file, line)) 
-		{
-			v.push_back(line);
-		}
-		file.close();
-	}
-	return v;
+    return readListFile<CharString>(toCString(kmerDatabaseList));
 }
 
 int createOutputArray(CharString masterKmers, int n, vector<kmer> &v, uint32 &kmer_length, CharString outputFilename)
@@ -501,3 +491,4 @@ int main(int argc, char const ** argv)
 	return 0;
 
 }
+
