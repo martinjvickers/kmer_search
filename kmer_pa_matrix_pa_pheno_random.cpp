@@ -36,6 +36,7 @@ struct ModifyStringOptions
 	CharString kmerDatabasesFilenames;
 	CharString phenotypeFilename;
 	int kmer_size;
+	double prob;
 	CharString outputFilename;
 	bool createPAfile;
 	CharString geneFilename;
@@ -75,6 +76,9 @@ seqan2::ArgumentParser::ParseResult parseCommandLine(ModifyStringOptions & optio
 	                            ArgParseArgument::INTEGER, "INT"));
   setRequired(parser, "kmer-size");
 
+  addOption(parser, ArgParseOption("p", "prob", "The probability of any given k-mer being picked", ArgParseArgument::DOUBLE, "DOUBLE"));
+  setDefaultValue(parser, "prob", 0.00125);
+
   addOption(parser, ArgParseOption("i", "input-matrix-file",
 			           "This is the PA matrix file",
 				   ArgParseArgument::STRING, "TEXT", true));
@@ -95,6 +99,7 @@ seqan2::ArgumentParser::ParseResult parseCommandLine(ModifyStringOptions & optio
   getOptionValue(options.kmerDatabasesFilenames, parser, "kmer-databases");
   getOptionValue(options.outputFilename, parser, "input-matrix-file");
   getOptionValue(options.kmer_size, parser, "kmer-size");
+  getOptionValue(options.prob, parser, "prob");
 
   return ArgumentParser::PARSE_OK;
 }
@@ -695,8 +700,7 @@ int printOutBuffer(vector<CharString> &matrixFilenames, int num_accessions, vect
 {
 	// probability of printing a line
 	// 0.01 = 1%
-	double prob = 0.01; // 1%
-	prob = 0.00125; // let's try to target 1.5 million records
+	double prob = options.prob; // 1%
 
         // Print results
         for (size_t i = 0; i < matrix_buf_vec.size(); i++)
