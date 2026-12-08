@@ -36,7 +36,7 @@ struct ModifyStringOptions
 seqan2::ArgumentParser::ParseResult parseCommandLine(ModifyStringOptions & options,
                                                     int argc, char const ** argv)
 {
-    ArgumentParser parser("kmat_gene_search2");
+    ArgumentParser parser("kmat-query-fasta");
 
     addOption(parser, ArgParseOption("p", "pa-databases",
                                     "A file with a list of PA matrix stripe files (matrix_list.txt)",
@@ -64,7 +64,7 @@ seqan2::ArgumentParser::ParseResult parseCommandLine(ModifyStringOptions & optio
     addOption(parser, ArgParseOption("r", "rebuild-index",
                                     "Force rebuild of the index even if it exists."));
 
-    setShortDescription(parser, "kmat_gene_search2");
+    setShortDescription(parser, "kmat-query-fasta");
     setVersion(parser, "0.1.0");
     setDate(parser, "Mar 2026");
 

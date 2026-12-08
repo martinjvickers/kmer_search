@@ -41,7 +41,7 @@ struct kmer
 
 seqan2::ArgumentParser::ParseResult parseCommandLine(ModifyStringOptions & options, 
                                                     int argc, char const ** argv) {
-  ArgumentParser parser("kmer_pa_matrix");
+  ArgumentParser parser("kmat-build");
   addOption(parser, ArgParseOption("k", "kmer-databases",
 			           "A file with a list of kmer databases",
                                     ArgParseArgument::STRING, "TEXT", true));
@@ -60,7 +60,7 @@ seqan2::ArgumentParser::ParseResult parseCommandLine(ModifyStringOptions & optio
   addOption(parser, ArgParseOption("pa", "create-pa",
 			           "This creates the PA matrix file, a blank one ready for first use."));
 
-  setShortDescription(parser, "kmer_pa_matrix");
+  setShortDescription(parser, "kmat-build");
   setVersion(parser, "0.0.1");
   setDate(parser, "April 2024");
   addUsageLine(parser, "-k kmerdb \

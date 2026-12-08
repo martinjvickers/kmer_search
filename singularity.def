@@ -26,8 +26,3 @@ From: python:3.10-slim
     # Build
     make -C KMC -j32
     make -j32
-        
-    ln kmer_pa_matrix_new kmat-build
-    ln kmer_pa_matrix_pa_pheno_random kmat-random-sample
-    ln kmer_pa_matrix_pa_pheno_score_faster kmat-gwas
-    ln kmat_gene_search kmat-query-fasta

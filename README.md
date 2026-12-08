@@ -19,3 +19,10 @@ git submodule update --init --recursive
 make -C KMC
 make
 ```
+
+### Running
+
+kmat-build --help
+kmat-query-fasta --help
+kmat-gwas --help
+kmat-random-sample --help

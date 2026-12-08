@@ -13,4 +13,8 @@ kmer_pa_matrix_pa_pheno_score
 kmer_pa_matrix_pa_pheno_score_faster
 kmer_pa_matrix_search
 kmer_search
+kmat-query-fasta
+kmat-build
+kmat-random-sample
+kmat-gwas
 build.log
