@@ -1,0 +1,16 @@
+*.sif
+.vscode/
+kmat_gene_search
+kmer_pa_matrix
+kmer_gene_search
+kmer_pa_matrix_dump
+kmer_pa_matrix_gene_search
+kmer_pa_matrix_gene_search_multi
+kmer_pa_matrix_new
+kmer_pa_matrix_pa_pheno_grammar_score
+kmer_pa_matrix_pa_pheno_random
+kmer_pa_matrix_pa_pheno_score
+kmer_pa_matrix_pa_pheno_score_faster
+kmer_pa_matrix_search
+kmer_search
+build.log

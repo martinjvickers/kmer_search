@@ -1,34 +1,21 @@
-# kmer_search
+# KMAT
+
+### Singularity
+
+KMC requires an old version of Python, so for most modern machines compiling from source on the host OS will fail. It is **strongly recommended** you run KMAT through a Singularity container.
+
+```bash
+singularity build kmat.sif singularity.def 
+```
 
 ### Compiling
 
-Getting this to compile on my machine;
+You can still try to compile kmer_search on your machine like so, but may fail if you do not have Python 3.10:
 
 ```
+git clone --recursive https://github.com/martinjvickers/kmer_search
+cd kmer_search
 git submodule update --init --recursive
-cd KMC
-make -j8
-cd ../
+make -C KMC
 make
-```
-
-### Running
-
-```
-./kmer_search -f examples/test_dna.fq -k examples/3mer
-```
-
-
-
-
-```
-singularity exec ~/oldscratch/bin/kmer_pa.img kmer_pa_matrix_new -k meh.txt -m master_kmers > result.txt
-singularity exec ~/oldscratch/bin/kmer_pa.img kmer_pa_matrix_new -k meh.txt -m master_kmers > result.txt
-```
-
-
-
-```
-kmer_pa_matrix_new -k examples/massive_list.txt -m examples/3mers -o meh.out --create-pa
-kmer_pa_matrix_new -k examples/massive_list.txt -m examples/3mers -o meh.out -n NUMBER_OF_RECORD
 ```
