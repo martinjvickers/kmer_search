@@ -270,7 +270,7 @@ int checkForPA(CharString masterKmers, CharString currentKmers,
     }
 
     // Prepare buffer for batch writing
-    const size_t batch_size = 100000;  // Tune based on your I/O performance
+    const size_t batch_size = 1;  // Tune based on your I/O performance
     std::vector<char> io_buffer(batch_size * record_bytes);
 
     uint64_t counter;
@@ -281,10 +281,10 @@ int checkForPA(CharString masterKmers, CharString currentKmers,
         size_t this_batch = std::min(batch_size, static_cast<size_t>(_total_kmers - index));
 
         // Read batch from disk
-        uint64_t file_offset = 8 + index * record_bytes;
+        uint64_t file_offset = index * record_bytes;
         outfile.seekg(file_offset);
         outfile.read(io_buffer.data(), this_batch * record_bytes);
-
+		
         // Process each kmer in the batch
         for (size_t i = 0; i < this_batch; ++i) {
             if (!kmer_database.ReadNextKmer(kmer_object, counter)) {
@@ -293,7 +293,7 @@ int checkForPA(CharString masterKmers, CharString currentKmers,
             }
 
             if (kmer_query_database.IsKmer(kmer_object) == 1) {
-                size_t record_offset = i * record_bytes + byte_to_edit * 8;
+                size_t record_offset = i * record_bytes + 8 + byte_to_edit * 8;
                 uint64_t* word = reinterpret_cast<uint64_t*>(&io_buffer[record_offset]);
                 *word |= (uint64_t(1) << bit_to_edit);
             }

@@ -20,9 +20,47 @@ make -C KMC
 make
 ```
 
-### Running
+### Building a Kmer Matrix
 
-kmat-build --help
-kmat-query-fasta --help
-kmat-gwas --help
-kmat-random-sample --help
+Create kmer database for all your accessions.
+
+```bash
+kmc -fm -k3 -ci3 my_accession.fa my_accession /tmp/
+```
+
+Create a file that contains the names of all your accessions (matching the names of the kmer databases) on seperate lines, which will from now be referred to as `accessions.txt`:
+
+```
+accession1
+accession2
+accession3
+```
+
+Create a union 'master' database from all these invidual databases. Create a file `union_input.txt` like so:
+
+```
+INPUT:
+s1=database1
+s2=database2
+s3=database3
+
+OUTPUT:
+master=s1 + s2 + s3```
+
+Then run the following command:
+
+```bash
+kmc_tools complex union_input.xt
+```
+
+Create a blank matrix file, ready for population
+
+```bash
+kmat-build -m master -k accessions.txt -o matrix -pa
+```
+
+Then for each accession, run this command where $ACCESSION_INDEX is the 0-based index of the accession in `accessions.txt`:
+
+```bash
+kmat-build -m master -k accessions.txt -n $ACCESSION_INDEX -o matrix
+```
