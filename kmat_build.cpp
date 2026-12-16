@@ -270,7 +270,7 @@ int checkForPA(CharString masterKmers, CharString currentKmers,
     }
 
     // Prepare buffer for batch writing
-    const size_t batch_size = 1;  // Tune based on your I/O performance
+    const size_t batch_size = 10000;  // Tune based on your I/O performance
     std::vector<char> io_buffer(batch_size * record_bytes);
 
     uint64_t counter;
