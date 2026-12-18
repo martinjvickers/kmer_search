@@ -5,6 +5,8 @@
 KMC requires an old version of Python, so for most modern machines compiling from source on the host OS will fail. It is **strongly recommended** you run KMAT through a Singularity container.
 
 ```bash
+git clone --recursive https://github.com/martinjvickers/kmer_search
+cd kmer_search
 singularity build kmat.sif singularity.def 
 ```
 
